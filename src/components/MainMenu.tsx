@@ -1,0 +1,351 @@
+import type { CSSProperties } from 'react';
+import { Boot, Play, Settings } from './Icons';
+import {
+  DIFFICULTIES,
+  GAME_MODES,
+  VAELOR_CHAMPION,
+  type DifficultyId,
+  type GameModeId,
+  type HighScoreEntry,
+  type MouseSettings,
+} from '../types/game';
+import { formatKeybind } from '../input/controller';
+import { getBestScore } from '../settings/storage';
+import { ChampionPreviewCanvas } from './ChampionPreviewCanvas';
+
+export interface MainMenuProps {
+  selectedMode: GameModeId;
+  selectedDifficulty: DifficultyId;
+  highScores: HighScoreEntry[];
+  settings: MouseSettings;
+  onSelectMode: (m: GameModeId) => void;
+  onSelectDifficulty: (d: DifficultyId) => void;
+  onStart: () => void;
+  onOpenSettings: () => void;
+  /** Legacy (single-champion roster): accepted and ignored for compatibility. */
+  selectedCharacter?: unknown;
+  onSelectCharacter?: (c: never) => void;
+}
+
+const sectionTitle: CSSProperties = {
+  fontSize: 12,
+  letterSpacing: '0.22em',
+  color: 'var(--dt-text-muted)',
+  margin: '0 0 8px',
+};
+
+const MODE_CARDS: Record<GameModeId, { title: string; blurb: string }> = {
+  'hook-arena': { title: 'Hook & Combo Arena', blurb: 'Dodge skillshots, harpoon dummies, chain executes.' },
+  'hook-drill': { title: 'Hook Precision Drill', blurb: 'No incoming fire — pure harpoon aim and charge timing.' },
+  'combo-chain': { title: 'E-Stun & R-Execute Chain', blurb: 'Undertow stun into Deep X execute under live fire.' },
+  practice: { title: 'Free Practice Sandbox', blurb: 'Open grounds, free cooldown resets, toggle shots.' },
+};
+
+export function MainMenu(props: MainMenuProps) {
+  const { selectedMode, selectedDifficulty, highScores, settings, onSelectMode, onSelectDifficulty, onStart, onOpenSettings } =
+    props;
+  const kb = settings.keybinds;
+  const c = VAELOR_CHAMPION;
+
+  const kit: { key: string; name: string; desc: string; color: string }[] = [
+    { key: formatKeybind(kb.skillQ), name: 'Tide Harpoon', desc: 'Tap skewer / Hold-charge hook & pull', color: '#f5c86b' },
+    { key: formatKeybind(kb.skillW), name: 'Abyssal Surge', desc: '+40% decaying movespeed & phantom dive', color: '#14b8a6' },
+    { key: formatKeybind(kb.skillE), name: 'Phantom Undertow', desc: 'Dash + delayed spectral echo stun', color: '#a78bfa' },
+    { key: formatKeybind(kb.skillR), name: 'Deep X Execute', desc: 'X-shaped execute + blink + reset window', color: '#f43f5e' },
+  ];
+
+  const legend: [string, string][] = [
+    ['RMB', 'Move'],
+    [formatKeybind(kb.stop), 'Stop'],
+    [formatKeybind(kb.skillQ), 'Hook'],
+    [formatKeybind(kb.skillW), 'Surge'],
+    [formatKeybind(kb.skillE), 'Dash'],
+    [formatKeybind(kb.skillR), 'Execute'],
+    [formatKeybind(kb.blink), 'Blink'],
+    [formatKeybind(kb.centerCamera), 'Camera'],
+    [formatKeybind(kb.quickRestart), 'Restart'],
+  ];
+
+  return (
+    <div
+      data-testid="main-menu"
+      className="dt-fade-in"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        padding: '16px 28px 12px',
+        overflow: 'auto',
+        background:
+          'radial-gradient(900px 500px at 50% 0%, rgba(20,184,166,.12), transparent 70%), radial-gradient(700px 400px at 90% 100%, rgba(244,63,94,.07), transparent 70%), rgba(3,5,12,.9)',
+      }}
+    >
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            className="dt-display"
+            style={{
+              width: 36,
+              height: 36,
+              display: 'grid',
+              placeItems: 'center',
+              clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)',
+              background: 'linear-gradient(160deg, #14b8a6, #0f3d47)',
+              color: '#f5c86b',
+              fontWeight: 700,
+              fontSize: 16,
+            }}
+          >
+            RD
+          </div>
+          <h1 className="dt-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.16em' }}>
+            RIFT<span style={{ color: '#14b8a6' }}>DODGE</span>
+          </h1>
+        </div>
+        <button
+          data-testid="menu-settings-btn"
+          onClick={onOpenSettings}
+          className="dt-panel"
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 10, fontSize: 13 }}
+        >
+          <Settings size={16} /> Settings
+        </button>
+      </header>
+
+      <section>
+        <h2 className="dt-display" style={sectionTitle}>
+          Champion Spotlight
+        </h2>
+        <div
+          className="dt-panel"
+          style={{
+            display: 'flex',
+            gap: 18,
+            padding: 12,
+            alignItems: 'stretch',
+            flexWrap: 'wrap',
+            borderColor: `${c.primaryColor}66`,
+            boxShadow: `0 0 32px ${c.primaryColor}22`,
+          }}
+        >
+          <div
+            style={{
+              borderRadius: 12,
+              overflow: 'hidden',
+              flexShrink: 0,
+              background: `radial-gradient(circle at 50% 70%, ${c.primaryColor}33, transparent 70%), #07101a`,
+            }}
+          >
+            <ChampionPreviewCanvas width={220} height={200} />
+          </div>
+          <div style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <div className="dt-display" style={{ fontSize: 28, fontWeight: 700, color: c.primaryColor, lineHeight: 1 }}>
+                  {c.name}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--dt-text-muted)' }}>{c.title}</div>
+              </div>
+              <span
+                data-testid="ms-badge"
+                className="dt-mono"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  fontSize: 12,
+                  color: c.accentColor,
+                  border: `1px solid ${c.accentColor}88`,
+                  background: `${c.accentColor}14`,
+                }}
+              >
+                <Boot size={14} /> {c.baseSpeed} MS
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              {kit.map((k) => (
+                <div
+                  key={k.name}
+                  style={{
+                    display: 'flex',
+                    gap: 10,
+                    alignItems: 'center',
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    background: 'rgba(12,18,34,.8)',
+                    border: `1px solid ${k.color}44`,
+                  }}
+                >
+                  <span
+                    className="dt-display"
+                    style={{
+                      width: 32,
+                      height: 32,
+                      flexShrink: 0,
+                      display: 'grid',
+                      placeItems: 'center',
+                      borderRadius: 8,
+                      fontSize: 18,
+                      fontWeight: 700,
+                      color: k.color,
+                      border: `1px solid ${k.color}`,
+                      boxShadow: `0 0 10px ${k.color}44`,
+                    }}
+                  >
+                    {k.key}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="dt-display" style={{ fontSize: 14, fontWeight: 700, color: k.color }}>
+                      {k.name}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--dt-text-muted)', lineHeight: 1.3 }}>{k.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="dt-display" style={sectionTitle}>
+          Training Mode
+        </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
+          {GAME_MODES.map((m) => {
+            const active = m.id === selectedMode;
+            const best = getBestScore(m.id, selectedDifficulty, highScores);
+            const card = MODE_CARDS[m.id];
+            return (
+              <button
+                key={m.id}
+                data-testid={`mode-${m.id}`}
+                aria-pressed={active}
+                onClick={() => onSelectMode(m.id)}
+                className="dt-panel"
+                style={{
+                  textAlign: 'left',
+                  padding: 12,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  borderColor: active ? m.accentColor : undefined,
+                  boxShadow: active ? `0 0 0 1px ${m.accentColor}, 0 0 22px ${m.accentColor}44` : undefined,
+                  transition: 'box-shadow .2s, border-color .2s',
+                }}
+              >
+                <div className="dt-display" style={{ fontSize: 16, fontWeight: 700, color: active ? m.accentColor : 'var(--dt-text)' }}>
+                  {card.title}
+                </div>
+                <p style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--dt-text-muted)' }}>{card.blurb}</p>
+                <span
+                  className="dt-mono"
+                  style={{
+                    marginTop: 'auto',
+                    alignSelf: 'flex-start',
+                    fontSize: 11,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: 'rgba(245,200,107,.12)',
+                    color: '#f5c86b',
+                  }}
+                >
+                  BEST {best.toLocaleString()}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8 }} role="group" aria-label="Difficulty">
+          {DIFFICULTIES.map((d) => {
+            const active = d.id === selectedDifficulty;
+            return (
+              <button
+                key={d.id}
+                data-testid={`difficulty-${d.id}`}
+                aria-pressed={active}
+                title={d.description}
+                onClick={() => onSelectDifficulty(d.id)}
+                className="dt-display"
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: 10,
+                  fontSize: 15,
+                  fontWeight: 700,
+                  border: `1px solid ${active ? d.accentColor : 'var(--dt-border)'}`,
+                  color: active ? d.accentColor : 'var(--dt-text-muted)',
+                  background: active ? `${d.accentColor}1c` : 'rgba(12,18,34,.8)',
+                  boxShadow: active ? `0 0 16px ${d.accentColor}44` : undefined,
+                }}
+              >
+                {d.name}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          data-testid="start-game-btn"
+          onClick={onStart}
+          className="dt-display"
+          style={{
+            marginLeft: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '14px 44px',
+            borderRadius: 12,
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: '0.14em',
+            color: '#03130f',
+            background: 'linear-gradient(180deg, #5eead4, #14b8a6)',
+            animation: 'dt-pulse-glow 2.2s ease-in-out infinite',
+          }}
+        >
+          <Play size={20} fill="currentColor" /> ENTER RIFT
+        </button>
+      </section>
+
+      <footer
+        className="dt-mono"
+        style={{
+          marginTop: 'auto',
+          display: 'flex',
+          justifyContent: 'center',
+          flexWrap: 'wrap',
+          gap: 14,
+          fontSize: 11,
+          color: 'var(--dt-text-muted)',
+          paddingTop: 4,
+        }}
+      >
+        {legend.map(([k, label]) => (
+          <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <kbd
+              style={{
+                padding: '1px 7px',
+                borderRadius: 5,
+                border: '1px solid var(--dt-border-strong)',
+                background: 'var(--dt-surface-2)',
+                color: 'var(--dt-text)',
+                fontFamily: 'inherit',
+              }}
+            >
+              {k}
+            </kbd>
+            {label}
+          </span>
+        ))}
+      </footer>
+    </div>
+  );
+}
+
+export default MainMenu;

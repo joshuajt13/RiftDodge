@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "dev": "npm run dev",
+    "test": "npm test",
+    "typecheck": "npm run typecheck",
+    "build": "npm run build",
+    "check-plan": "python3 scripts/check-plan.py"
+  }
+}

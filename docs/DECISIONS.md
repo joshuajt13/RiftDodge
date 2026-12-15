@@ -1,0 +1,80 @@
+# Decision Log — RiftDodge
+
+One entry per decision. Short, dated, and reversible where possible. Owner approvals of scope are decisions and belong here.
+
+## Index
+| ID | Title | Date | Status |
+| --- | --- | --- | --- |
+| D-001 | Owner approval gate for M0 plan & M1 scope | 2026-12-15 | Approved (2026-12-15) — full build + GitHub Pages deploy |
+| D-002 | 100% original visuals & zero-IP policy | 2026-12-15 | Accepted (owner-stated constraint) |
+| D-003 | Forked Vite + React + TypeScript + Canvas architecture | 2026-12-15 | Accepted (2026-12-15, under D-001) |
+| D-004 | Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract | 2026-12-15 | Accepted (2026-12-15, under D-001) |
+
+## Entry format
+Each new decision uses this structure (no angle-bracket placeholders):
+- Heading: `### D-NNN — short title`
+- `Date:` YYYY-MM-DD
+- `Status:` one of Pending, Proposed, Accepted, Rejected, or Superseded by D-NNN
+- `Decider:` Owner or Gemini 4 Neon
+- `Context:` what forced a choice
+- `Decision:` what was chosen
+- `Alternatives:` what else was considered and why rejected
+- `Consequences:` trade-offs, follow-up work, task IDs
+- `Evidence:` link or path
+
+## D-001 — Owner approval gate for M0 plan & M1 scope
+- Date: 2026-12-15
+- Status: **Approved (2026-12-15)**
+- Decider: owner
+- Context: Engineering OS v1.0 required an explicit owner decision before any application implementation. DodgeTrainer was forked to RiftDodge and the owner asked for a grounded League-style walking champion inspired by Pyke's Q hook / W movespeed / E dash / R execute, with Tier 1 boots-like movespeed. The 7-point plain-language RiftDodge plan was presented to the owner for review.
+- Decision: **Approved.** The owner explicitly approved the RiftDodge plan, authorized the full build, and requested a GitHub Pages upload for playtesting, verbatim: > "yes push it, and the yes the plan is approved and can be built and please upload to github pages for my playtest"
+- Approved scope: full M1/M2 playtest build — grounded lane/rift arena, Tier-1-boots walking champion (Vaelor — Abyssal Harpooner) with full Q/W/E/R kit, enemy dummies with execute-threshold HP bars, training modes/drills per the approved plan, retained League-style mouse/stop controls, pure-TS decoupled engine, and headless verification — plus GitHub Pages deployment for owner playtest. Scope also authorizes git commit/push and GitHub Pages deploy per the owner's "yes push it" directive. M3 follows per `docs/ROADMAP.md`.
+- Alternatives: Inferring approval from the fork request or from DodgeTrainer's approved status (rejected — explicit plan approval is required and never inferred across projects). Starting implementation before approval (rejected — violates the plan-first gate).
+- Consequences: The D-001 gate is cleared; M1/M2 implementation and GitHub Pages deployment are unblocked. D-003 and D-004 are accepted under this approval. Scope changes still require a new decision entry.
+- Evidence: Owner directive verbatim above (2026-12-15); `docs/OWNER-REQUEST.md`; `docs/HANDOFF.md` owner approval gate; `plan.md`.
+
+## D-002 — 100% original visuals & zero-IP policy
+- Date: 2026-12-15
+- Status: **Accepted (owner-stated constraint; 2026-12-15)**
+- Decider: owner
+- Context: The owner asked for a champion inspired by Pyke with a Q hook, W movespeed, E dash, and R execute, while global and project rules prohibit copying any original animations or any League of Legends IP. The fork inherits DodgeTrainer's zero-IP policy.
+- Decision: Every visual, animation, effect, sprite, character/model, champion/ability name, audio cue, and UI element is 100% original and procedurally drawn/styled. Pyke is mechanical inspiration only: zero copied League of Legends, Pyke, Riot Games, or `loldodgegame` assets, animations, sounds, names, icons, fonts, or recognizable trade dress. The original champion is **Vaelor — Abyssal Harpooner**; ability names are original (`Tide Harpoon`, `Abyssal Surge`, `Phantom Undertow`, `Deep X Execute`).
+- Alternatives: Reusing or closely mimicking reference assets/names (rejected — IP/legal risk and explicit owner prohibition). Asset-store pack dependency (rejected — licensing overhead; original procedural canvas art preferred).
+- Consequences: All renderer art, champion design, animations, and SFX are authored in-house (procedural Canvas + synthesized Web Audio); independent reviews and automated checks must audit for accidental copying.
+- Evidence: `docs/OWNER-REQUEST.md`; `docs/PRODUCT.md`; `AGENTS.md`.
+
+## D-003 — Forked Vite + React + TypeScript + Canvas architecture
+- Date: 2026-12-15
+- Status: **Accepted (2026-12-15, under D-001)**
+- Decider: owner (proposed by Gemini 4 Neon)
+- Context: RiftDodge is forked from the existing DodgeTrainer codebase, which already uses TypeScript + Vite + React with a pure-TS deterministic simulation engine (`src/engine/`) and HTML5 2D Canvas rendering (`src/render/`). RiftDodge needs grounded presentation and an ability kit while staying headlessly testable.
+- Decision: Keep and evolve the forked stack: TypeScript + Vite + React + HTML5 2D Canvas, with the pure-TS fixed-timestep simulation engine in `src/engine/` decoupled from rendering/input. Extend `src/engine/` with grounded champion state and Q/W/E/R state machines/dummy entities; evolve `src/render/` for grounded terrain, walking gait/shadows, and ability VFX; extend `src/input/` for ability inputs; extend `src/settings/` for movespeed tuning and new settings; extend `src/components/` for RiftDodge HUD/modes/settings. Keep `paseo.json` real scripts (`dev`, `test`, `typecheck`, `build`, `check-plan`).
+- Alternatives: Rewriting from scratch or switching to a game engine framework (Phaser/Pixi) — rejected as unnecessary churn and heavier with less determinism/testability. Discarding the inherited engine — rejected because the forked pure-TS core already supports deterministic tests and League-style input.
+- Consequences: Inherited baseline stays untouched until D-001 approval; M1 tasks explicitly own evolving each module with tests; `tsc --noEmit`, Vitest, and Vite build remain verification gates.
+- Evidence: `docs/ARCHITECTURE.md`; `docs/TESTING.md`; `paseo.json`; `package.json`.
+
+## D-004 — Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract
+- Date: 2026-12-15
+- Status: **Accepted (2026-12-15, under D-001)**
+- Decider: owner (proposed by Gemini 4 Neon)
+- Context: The owner requested a game closer to League of Legends where the character walks on the ground, a Pyke-inspired champion with Q hook, W movespeed, E dash, and R execute, and movespeed similar to Tier 1 boots. DodgeTrainer's League-style mouse/stop contract must be retained.
+- Decision: Adopt the following M1 contract:
+  - **Grounded walking:** top-down 2.5D-styled lane/rift ground arena (stone/grass/river-edge grounding, cast foot shadows, walking gait animation) with a low-key original ground click indicator for right-click move destinations.
+  - **Base movespeed:** Tier 1 boots feel, ~355 MS equivalent baseline, tunable in settings/practice.
+  - **Champion:** Vaelor — Abyssal Harpooner (100% original, D-002).
+  - **Q — Tide Harpoon:** tap/charge hook; hold to charge range while slowed with a crisp range indicator; release fires a piercing hook that pulls the first enemy champion/dummy hit toward the caster; quick tap fires a short-range forward skewer.
+  - **W — Abyssal Surge:** decaying movement speed burst (+40% MS) with submerged mist/ripple aura and original camouflage ring indicator.
+  - **E — Phantom Undertow:** directional dash leaving a spectral echo behind that rushes back to your current position after ~0.85s, stunning enemies in its path (line sweep).
+  - **R — Deep X Execute:** crisp X-shaped ground telegraph at cursor; after ~0.4s delay it detonates — enemies below the execute HP threshold are executed, caster blinks to the X center, and a recast reset window opens.
+  - **Retained controls/settings:** right-click (and hold/drag) move, `S` immediate Stop, Cursor Scale, Mouse Speed/Sensitivity with Pointer Lock + fallback, Camera Move Speed, rebindable hotkeys (defaults Q/W/E/R/S), hitbox overlay, `localStorage` persistence.
+  - **Training modes:** Hook & Combo Arena, Hook Precision Drill, E-Flash/Dash-Stun & R-Execute Reset Chain Drill, Free Practice Sandbox with cooldown reset toggle.
+- Alternatives: Floating/abstract avatar retained from DodgeTrainer (rejected — owner explicitly asked for walking on the ground). Non-League WASD movement (rejected — owner asked to be closer to League and DodgeTrainer already has League-style click-to-move). Copying Pyke names/visuals (rejected — D-002). Hard-coding ability timings (rejected — starting values should be tunable in practice/settings).
+- Consequences: Engine, renderer, input, settings, and UI tests must cover the full contract; specific constants (~355 MS, +40% W, ~0.85s echo, ~0.4s R delay, reset window) are starting values tunable in practice mode.
+- Evidence: `docs/OWNER-REQUEST.md`; `docs/PRODUCT.md`; `docs/ARCHITECTURE.md`; `docs/TESTING.md`.
+
+## Open decisions
+| ID | Question | Needed by | Owner |
+| --- | --- | --- | --- |
+| D-001 | Does the owner approve the RiftDodge M0 plan and M1 scope? | Resolved 2026-12-15 — **Approved** (full build + GitHub Pages) | Owner |
+| D-004 tuning | Confirm starting constants (W +40% decay, E ~0.85s, R ~0.4s, R reset window, ~355 MS baseline) | Approved under D-001 as tunable starting values | Owner |
+| M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |
