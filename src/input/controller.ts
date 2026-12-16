@@ -5,7 +5,7 @@
  * plus a DOM `InputController` that translates pointer/keyboard events into
  * engine `InputCommand`s with League-style right-click movement, hold-to-drag
  * pathing, optional Pointer Lock virtual cursor, S-key Stop, and Vaelor's
- * Q hold-to-charge & release harpoon controls.
+ * instant-cast Q skillshot controls.
  */
 
 import {
@@ -243,7 +243,7 @@ export class InputController {
   public isPointerLocked = false;
   public isRightMouseDown = false;
   public isCenterCameraHeld = false;
-  /** True while the harpoon key is held down (charging Q). */
+  /** Retained for API compatibility; Q is instant-cast so this stays false. */
   public isQHeld = false;
 
   private callbacks: InputControllerCallbacks;
@@ -362,10 +362,6 @@ export class InputController {
     if (this.paused) {
       this.isCenterCameraHeld = false;
       this.isRightMouseDown = false;
-      if (this.isQHeld) {
-        this.isQHeld = false;
-        this.callbacks.onCommand?.({ type: 'q_release', worldPos: this.currentWorldPos() });
-      }
     }
   }
 
@@ -578,9 +574,6 @@ export class InputController {
   private readonly handleMouseMove = (event: MouseEvent): void => {
     this.updateCursorFromMouseEvent(event);
     if (this.paused) return;
-    if (this.isQHeld && !this.capturingKeybind) {
-      this.callbacks.onCommand?.({ type: 'q_aim', worldPos: this.currentWorldPos() });
-    }
     if (this.isRightMouseDown && this.settings.clickDragMove) {
       this.emitMove(false);
     }
@@ -593,10 +586,6 @@ export class InputController {
   private readonly handleWindowBlur = (): void => {
     this.isRightMouseDown = false;
     this.isCenterCameraHeld = false;
-    if (this.isQHeld) {
-      this.isQHeld = false;
-      this.callbacks.onCommand?.({ type: 'q_release', worldPos: this.currentWorldPos() });
-    }
   };
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -639,7 +628,6 @@ export class InputController {
     if (event.code === binds.skillQ) {
       event.preventDefault?.();
       if (!event.repeat) {
-        this.isQHeld = true;
         this.callbacks.onCommand?.({ type: 'q_press', worldPos: this.currentWorldPos() });
       }
       return;
@@ -694,12 +682,6 @@ export class InputController {
     const binds = this.settings.keybinds ?? DEFAULT_KEYBINDS;
     if (event.code === binds.centerCamera) {
       this.isCenterCameraHeld = false;
-    }
-    if (event.code === binds.skillQ && !this.capturingKeybind) {
-      if (this.isQHeld) {
-        this.isQHeld = false;
-        this.callbacks.onCommand?.({ type: 'q_release', worldPos: this.currentWorldPos() });
-      }
     }
   };
 

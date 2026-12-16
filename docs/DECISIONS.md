@@ -8,7 +8,8 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-001 | Owner approval gate for M0 plan & M1 scope | 2026-12-15 | Approved (2026-12-15) — full build + GitHub Pages deploy |
 | D-002 | 100% original visuals & zero-IP policy | 2026-12-15 | Accepted (owner-stated constraint) |
 | D-003 | Forked Vite + React + TypeScript + Canvas architecture | 2026-12-15 | Accepted (2026-12-15, under D-001) |
-| D-004 | Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract | 2026-12-15 | Accepted (2026-12-15, under D-001) |
+| D-004 | Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract | 2026-12-15 | Accepted (2026-12-15, under D-001); Q superseded by D-005 |
+| D-005 | Q instant linear skillshot bolt (Ezreal-Q style) & R 1-shot execute | 2026-12-16 | Approved (2026-12-16) — owner directive |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -72,9 +73,22 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: Engine, renderer, input, settings, and UI tests must cover the full contract; specific constants (~355 MS, +40% W, ~0.85s echo, ~0.4s R delay, reset window) are starting values tunable in practice mode.
 - Evidence: `docs/OWNER-REQUEST.md`; `docs/PRODUCT.md`; `docs/ARCHITECTURE.md`; `docs/TESTING.md`.
 
+## D-005 — Q instant linear skillshot bolt (Ezreal-Q style) & R 1-shot execute
+- Date: 2026-12-16
+- Status: **Approved (2026-12-16)**
+- Decider: owner
+- Context: After playtesting the M1/M2 build, the owner asked for Q to behave like a projectile skillshot (Ezreal-Q style) and for R to one-shot enemies, replacing the D-004 hold-to-charge hook/pull Q and the HP-threshold-only R execute.
+- Decision: Owner directive, verbatim: > "make it so that Q is a projectile like ezreal Q and R 1 shots as well"
+  - **Q — Tide Bolt** (100% original name/visuals/audio per D-002; Ezreal-Q is mechanical inspiration only): instant-cast fast linear skillshot projectile. No hold-to-charge and no pull. Travels in a straight line and stops on the first enemy hit. On hit, refunds 1.0s of active cooldowns.
+  - **R — Deep X Execute:** 1-shots any alive dummy inside the X hitbox regardless of HP, retaining the X-shaped ground telegraph/delay, blink-to-X-center, and recast reset window.
+- Alternatives: Keeping the D-004 charged hook/pull Q (rejected — superseded by the owner's explicit directive). Keeping R as an HP-threshold execute only (rejected — owner asked for a guaranteed 1-shot inside the X). Copying Ezreal names/visuals (rejected — D-002 zero-IP policy; mechanical inspiration only).
+- Consequences: D-004's Q description (Tide Harpoon tap/charge hook + pull) is superseded by D-005's Tide Bolt; D-004's W, E, movespeed, controls, settings, and R blink/recast structure remain in force. Engine types, simulation, renderer, input, drills, and headless tests must be updated to the new Q and R behavior; independent re-verification required before handoff. `Q` naming in `docs/OWNER-REQUEST.md` remains untouched as historical source input.
+- Evidence: Owner directive verbatim above (2026-12-16); `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
 | D-001 | Does the owner approve the RiftDodge M0 plan and M1 scope? | Resolved 2026-12-15 — **Approved** (full build + GitHub Pages) | Owner |
 | D-004 tuning | Confirm starting constants (W +40% decay, E ~0.85s, R ~0.4s, R reset window, ~355 MS baseline) | Approved under D-001 as tunable starting values | Owner |
+| D-005 | Q projectile (Ezreal-Q style) & R 1-shot execute | Resolved — **Approved** (2026-12-16); implemented & verified (GPT-6.3 Astra PASS, 34/34 Vitest) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

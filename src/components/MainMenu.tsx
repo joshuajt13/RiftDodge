@@ -35,9 +35,9 @@ const sectionTitle: CSSProperties = {
 };
 
 const MODE_CARDS: Record<GameModeId, { title: string; blurb: string }> = {
-  'hook-arena': { title: 'Hook & Combo Arena', blurb: 'Dodge skillshots, harpoon dummies, chain executes.' },
-  'hook-drill': { title: 'Hook Precision Drill', blurb: 'No incoming fire — pure harpoon aim and charge timing.' },
-  'combo-chain': { title: 'E-Stun & R-Execute Chain', blurb: 'Undertow stun into Deep X execute under live fire.' },
+  'hook-arena': { title: 'Hook & Combo Arena', blurb: 'Dodge skillshots, land Tide Bolts, chain 1-shot executes.' },
+  'hook-drill': { title: 'Hook Precision Drill', blurb: 'No incoming fire — pure Tide Bolt aim and cooldown refund practice.' },
+  'combo-chain': { title: 'E-Stun & R-Execute Chain', blurb: 'Riptide Echo stun into a Deep X 1-shot execute under live fire.' },
   practice: { title: 'Free Practice Sandbox', blurb: 'Open grounds, free cooldown resets, toggle shots.' },
 };
 
@@ -48,16 +48,16 @@ export function MainMenu(props: MainMenuProps) {
   const c = VAELOR_CHAMPION;
 
   const kit: { key: string; name: string; desc: string; color: string }[] = [
-    { key: formatKeybind(kb.skillQ), name: 'Tide Harpoon', desc: 'Tap skewer / Hold-charge hook & pull', color: '#f5c86b' },
+    { key: formatKeybind(kb.skillQ), name: 'Tide Bolt', desc: 'Instant linear energy bolt; hits refund cooldowns', color: '#f5c86b' },
     { key: formatKeybind(kb.skillW), name: 'Abyssal Surge', desc: '+40% decaying movespeed & phantom dive', color: '#14b8a6' },
-    { key: formatKeybind(kb.skillE), name: 'Phantom Undertow', desc: 'Dash + delayed spectral echo stun', color: '#a78bfa' },
-    { key: formatKeybind(kb.skillR), name: 'Deep X Execute', desc: 'X-shaped execute + blink + reset window', color: '#f43f5e' },
+    { key: formatKeybind(kb.skillE), name: 'Riptide Echo', desc: 'Dash + delayed spectral echo stun', color: '#a78bfa' },
+    { key: formatKeybind(kb.skillR), name: 'Deep X Execute', desc: 'X-shaped 1-shot execute + blink + reset window', color: '#f43f5e' },
   ];
 
   const legend: [string, string][] = [
     ['RMB', 'Move'],
     [formatKeybind(kb.stop), 'Stop'],
-    [formatKeybind(kb.skillQ), 'Hook'],
+    [formatKeybind(kb.skillQ), 'Bolt'],
     [formatKeybind(kb.skillW), 'Surge'],
     [formatKeybind(kb.skillE), 'Dash'],
     [formatKeybind(kb.skillR), 'Execute'],

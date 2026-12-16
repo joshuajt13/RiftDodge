@@ -117,14 +117,17 @@ export class VfxSystem {
           this.sparks(x, y, 5, 70, TEAL, 0.3, 1.6);
           break;
         case 'q_cast':
-          this.sparks(x, y, 10, 260, GOLD, 0.35, 2.2, ang, 0.7);
-          this.streaks(x, y, 6, ang, '#5eead4', 50);
+          this.sparks(x, y, 8, 240, '#5eead4', 0.3, 1.8, ang, 0.9);
+          this.sparks(x, y, 8, 280, GOLD, 0.32, 2, ang, 0.6);
+          this.streaks(x, y, 8, ang, '#5eead4', 56, 0.35);
+          this.streaks(x, y, 4, ang, GOLD, 44, 0.3);
           break;
         case 'q_hook_hit':
-          this.sparks(x, y, 18, 300, GOLD, 0.5, 2.6);
-          this.mist(x, y, 6, '#5eead4', 20);
-          this.ring(x, y, 44, TEAL, 0.35, 3);
-          this.text('HOOKED!', x, y, GOLD, 20);
+          this.sparks(x, y, 16, 320, '#5eead4', 0.45, 2.4);
+          this.sparks(x, y, 14, 300, GOLD, 0.5, 2.2, ang, 2.4);
+          this.ring(x, y, 42, TEAL, 0.32, 3);
+          this.ring(x, y, 26, GOLD, 0.28, 2);
+          this.text('BOLT HIT!', x, y, GOLD, 20);
           break;
         case 'w_surge':
           this.mist(x, y, 14, '#2dd4bf', 30);

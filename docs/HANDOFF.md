@@ -3,15 +3,15 @@
 Live state for the next agent or the owner. Update after every meaningful step.
 
 ## Current state
-- Phase: **Playtest Ready (Astra PASS + GitHub Pages)**
+- Phase: **Completed & Verified — D-005 kit revision (Q Tide Bolt projectile + R 1-shot execute) deployed**
 - Approval: **APPROVED (D-001, 2026-12-15)** — owner verbatim: "yes push it, and the yes the plan is approved and can be built and please upload to github pages for my playtest"
-- Last updated: 2026-12-15 by DeepSeek V4.1 Flash High (Final Wrap-Up & GitHub Pages Publish Worker)
-- Milestone: **M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages**
+- Last updated: 2026-12-16 by DeepSeek V4.1 Flash High (QA Engineer — Final Wrap-Up & Deploy)
+- Milestone: **M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages**; revision **D-005 Complete** (Q Tide Bolt + R 1-shot execute)
 - Live URL: **https://joshuajt13.github.io/RiftDodge/**
 - GitHub repo: `joshuajt13/RiftDodge` (public, `main`)
-- Verification: **GPT-6.3 Astra PASS** — typecheck exit 0, 33/33 Vitest tests, build exit 0, 0 console/page/404/external errors in headless Chrome, all Q/W/E/R/S/RMB/Settings/Escape checks verified
+- Verification: **GPT-6.3 Astra PASS on D-005** — typecheck exit 0, **34/34 Vitest tests**, build exit 0, `check-plan.py` exit 0
 - Deploy: `.github/workflows/deploy-pages.yml` (inherited from DodgeTrainer fork) → GitHub Pages workflow build type; `vite.config.ts` `base: './'`
-- Done and verified: M1/M2 playtest build implemented across grounded arena, walking Vaelor + Q/W/E/R kit, execute-threshold dummies, training drills, League-style controls/settings, pure-TS engine + 33 headless tests; Playwright/Chrome playtest verified by Astra; committed and published to GitHub Pages
+- Done and verified: M1/M2 playtest build implemented across grounded arena, walking Vaelor + Q/W/E/R kit, execute-threshold dummies, training drills, League-style controls/settings, pure-TS engine + headless tests; D-005 reworked Q to instant linear skillshot `Tide Bolt` (no charge/pull, stops on first enemy hit, refunds 1.0s active cooldowns on hit) and R `Deep X Execute` to 1-shot any alive dummy in the X hitbox regardless of HP (retains telegraph, blink-to-center, recast reset window); verified by GPT-6.3 Astra PASS (34/34 Vitest); committed and published to GitHub Pages
 - Fork path: `/Users/joshtamayo/Documents/RiftDodge`
 - Paseo registration: **registered** — project `prj_8ffee98d5bec702c`, name `RiftDodge`, kind `git`, path `/Users/joshtamayo/Documents/RiftDodge`
 - Blockers: none
@@ -37,15 +37,15 @@ Live state for the next agent or the owner. Update after every meaningful step.
 7. **Execution path after approval:** M1 grounded arena + walking Vaelor + full Q/W/E/R kit + enemy dummies with execute thresholds; M2 training drills, E-blink/combo chains, enemy skillshot pressure, and telemetry; M3 additional original champions, replay, and polish. Each milestone is built by a parallel swarm and independently verified by GPT-6.3 Astra before the next. Nothing is implemented until the owner explicitly approves.
 
 ## Work in progress
-| Task | Owner agent | Status | Evidence | Verification agent |
-| --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+
+_None — D-005 complete and verified._
 
 ## Completed and verified
 | Task | Verifier | Date | Evidence |
 | --- | --- | --- | --- |
 | T-001 M0 Fork & Plan Tailoring | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-15 | Fork, git init, Paseo registration, tailored docs, approval sync, `check-plan.py` exit 0 |
 | M1/M2 Full Playtest Build + GitHub Pages | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-15 | **PASS** — typecheck exit 0, 33/33 Vitest tests, build exit 0, 0 console/page/404/external errors in headless Chrome, all Q/W/E/R/S/RMB/Settings/Escape checks verified; committed and pushed to `joshuajt13/RiftDodge`; Pages workflow deployed |
+| D-005 — Q Tide Bolt instant linear skillshot + R Deep X Execute 1-shot | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-16 | **PASS** — typecheck exit 0, 34/34 Vitest tests, build exit 0, `check-plan.py` exit 0; committed/pushed to `main` and deployed to GitHub Pages |
 
 ## Blockers
 | # | Blocker | Impact | Who unblocks | Age |
@@ -64,14 +64,15 @@ Live state for the next agent or the owner. Update after every meaningful step.
 | Version | Date | Scope | Verified by | Notes |
 | --- | --- | --- | --- | --- |
 | 0.1.0 | 2026-12-15 | M1/M2 playtest build — grounded arena, Vaelor Q/W/E/R, dummies, drills, League-style controls, 33 tests | GPT-6.3 Astra (PASS) | Live at https://joshuajt13.github.io/RiftDodge/ |
+| 0.2.0 | 2026-12-16 | D-005 — Q Tide Bolt instant linear skillshot, R Deep X Execute 1-shot, Riptide Echo rename, 34 tests | GPT-6.3 Astra (PASS) | Live at https://joshuajt13.github.io/RiftDodge/ |
 
 ## Decision and scope record
-- Decisions on record: D-001 Approved (2026-12-15; full M1/M2 build + GitHub Pages deploy per owner directive), D-002 Accepted (100% original visuals / zero-IP policy; Pyke mechanical inspiration only), D-003 Accepted (2026-12-15, under D-001; forked Vite + React + TypeScript + decoupled Canvas stack), D-004 Accepted (2026-12-15, under D-001; Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract).
-- Approved scope changes: 2026-12-15 — owner approved the RiftDodge plan and full build, authorized pushing, and requested GitHub Pages upload for playtest.
+- Decisions on record: D-001 Approved (2026-12-15; full M1/M2 build + GitHub Pages deploy per owner directive), D-002 Accepted (100% original visuals / zero-IP policy; Pyke mechanical inspiration only), D-003 Accepted (2026-12-15, under D-001; forked Vite + React + TypeScript + decoupled Canvas stack), D-004 Accepted (2026-12-15, under D-001; Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract; Q superseded by D-005), D-005 Approved (2026-12-16; Q Tide Bolt instant linear skillshot projectile + R Deep X Execute 1-shots any alive dummy in X hitbox regardless of HP).
+- Approved scope changes: 2026-12-15 — owner approved the RiftDodge plan and full build, authorized pushing, and requested GitHub Pages upload for playtest. 2026-12-16 — owner directed Q become an Ezreal-Q-style projectile and R 1-shot enemies, verbatim: "make it so that Q is a projectile like ezreal Q and R 1 shots as well" (D-005 Approved).
 - Deferred: M3 champions/replay, accounts/backend/multiplayer.
 - Safeguards: no subdelegation, no external sends, no billing changes, no paid overages, no bypassing safeguards, no credential exposure; `docs/OWNER-REQUEST.md` preserved untouched going forward.
 
 ## Next action
-- **Owner:** playtest live build at https://joshuajt13.github.io/RiftDodge/ and report feedback.
-- **Gemini 4 Neon (manager):** collect owner feedback; any scope change requires a new `docs/DECISIONS.md` entry before implementation. M3 backlog: additional original champions, replay, polish.
-- **Any agent:** refresh `plan.md` and run `python3 scripts/check-plan.py` before future handoffs/resets.
+- **Owner:** playtest the deployed D-005 build at https://joshuajt13.github.io/RiftDodge/ and report feedback.
+- **Gemini 4 Neon (manager):** coordinate any follow-up owner feedback; M3 backlog: additional original champions, replay, polish.
+- **Any agent:** any further scope change requires a new `docs/DECISIONS.md` entry; refresh `plan.md` and run `python3 scripts/check-plan.py` before future handoffs/resets.

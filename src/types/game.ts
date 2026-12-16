@@ -83,7 +83,7 @@ export const GAME_MODES: GameModeDef[] = [
     name: 'Hook Arena',
     subtitle: 'Dodge, hook, execute',
     description:
-      'Dodge telegraphed skillshots while harpooning drifting dummies and chaining Abyssal executes. The core loop.',
+      'Dodge incoming skillshots, land Tide Bolts, and chain Deep X 1-shot executes.',
     hasIncomingShots: true,
     isSandbox: false,
     accentColor: '#14b8a6',
@@ -93,7 +93,7 @@ export const GAME_MODES: GameModeDef[] = [
     name: 'Hook Drill',
     subtitle: 'Sharpen the harpoon',
     description:
-      'No incoming fire — pure harpoon aim, charge timing, and Phantom Undertow stun practice on strafing dummies.',
+      'No incoming fire — pure Tide Bolt aim, cooldown refund, and Riptide Echo stun practice on strafing dummies.',
     hasIncomingShots: false,
     isSandbox: false,
     accentColor: '#f5c86b',
@@ -103,7 +103,7 @@ export const GAME_MODES: GameModeDef[] = [
     name: 'Combo Chain',
     subtitle: 'Hook, dash, execute',
     description:
-      'Tight combo windows under live fire. Chain harpoon pulls into Undertow stuns and Deep X executes for bonus score.',
+      'Tight combo windows under live fire. Chain Tide Bolts into Riptide Echo stuns and Deep X 1-shot executes for bonus score.',
     hasIncomingShots: true,
     isSandbox: false,
     accentColor: '#f43f5e',
@@ -337,7 +337,7 @@ export interface HarpoonProjectile {
   radius: number;
   age: number;
   maxAge: number;
-  /** Short-range tap skewer vs. charged piercing harpoon. */
+  /** Legacy compatibility field for the linear Tide Bolt (tap skewer timing). */
   isTapSkewer: boolean;
   /** Enemy dummy currently hooked/pulled, if any. */
   hitTargetId: string | null;

@@ -270,7 +270,7 @@ export function Hud({
           </IconBtn>
         </div>
         <div data-testid="hud-telemetry" style={{ ...glass, padding: '6px 12px', display: 'flex', gap: 14 }}>
-          <Stat k="HOOKS" v={hookPct === null ? '--' : `${hookPct}%`} />
+          <Stat k="Q HITS" v={hookPct === null ? '--' : `${hookPct}%`} />
           <Stat k="STUNS" v={String(stats.stunsLanded)} />
           <Stat k="EXECUTES" v={String(stats.executesLanded)} />
           <Stat k="APM" v={String(Math.round(stats.currentApm))} />
@@ -324,7 +324,7 @@ export function Hud({
           <Slot
             testId="ability-q"
             keyLabel={formatKeybind(kb.skillQ)}
-            name="Hook"
+            name="Bolt"
             cd={player.qCooldown}
             maxCd={player.qMaxCooldown}
             color={GOLD}

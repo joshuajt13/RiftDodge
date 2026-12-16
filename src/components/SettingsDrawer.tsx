@@ -13,7 +13,7 @@ export interface SettingsDrawerProps {
 
 const BINDS: { key: keyof Keybinds; label: string }[] = [
   { key: 'stop', label: 'Stop' },
-  { key: 'skillQ', label: 'Q Hook' },
+  { key: 'skillQ', label: 'Q — Tide Bolt' },
   { key: 'skillW', label: 'W Surge' },
   { key: 'skillE', label: 'E Dash' },
   { key: 'skillR', label: 'R Execute' },

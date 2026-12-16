@@ -117,104 +117,164 @@ describe('S key immediate stop', () => {
 });
 
 /* ========================================================================== *
- * Q — Tide Harpoon
+ * Q — Tide Bolt
  * ========================================================================== */
 
-describe('Q Tide Harpoon', () => {
-  it('tap release (<0.25s) fires a short-range tap skewer and emits q_cast', () => {
+describe('Q Tide Bolt', () => {
+  it('fires immediately on q_press as a linear bolt and emits q_cast', () => {
     const state = makePractice(11);
     const start = { ...state.player.pos };
-    const aim = { x: start.x + 200, y: start.y };
+    const aim = { x: start.x + 400, y: start.y };
 
     applyCommand(state, { type: 'q_press', worldPos: aim });
-    expect(state.player.qCharging).toBe(true);
-    const pressEvents = drainEvents(state);
-    expect(pressEvents.some((e) => e.type === 'q_charge_start')).toBe(true);
-
-    stepSimulation(state, 0.1);
-    expect(state.player.qCharging).toBe(true);
-    expect(state.player.qChargeTime).toBeCloseTo(0.1, 2);
-    expect(state.player.qChargeTime).toBeLessThan(0.25);
-
-    applyCommand(state, { type: 'q_release', worldPos: aim });
 
     expect(state.player.qCharging).toBe(false);
-    expect(state.player.qCooldown).toBeGreaterThan(0);
+    expect(state.player.qChargeTime).toBe(0);
+    expect(state.player.qCooldown).toBe(2.4);
     expect(state.stats.hooksFired).toBe(1);
     expect(state.harpoons.length).toBe(1);
-    const harpoon = state.harpoons[0];
-    expect(harpoon.isTapSkewer).toBe(true);
-    expect(harpoon.maxRange).toBe(230);
 
-    const releaseEvents = drainEvents(state);
-    expect(releaseEvents.some((e) => e.type === 'q_cast')).toBe(true);
+    const bolt = state.harpoons[0];
+    expect(bolt.maxRange).toBe(820);
+    expect(bolt.speed).toBe(1650);
+    expect(bolt.radius).toBe(16);
+    expect(bolt.isTapSkewer).toBe(false);
+
+    const events = drainEvents(state);
+    expect(events.some((e) => e.type === 'q_cast')).toBe(true);
+    expect(events.some((e) => e.type === 'q_charge_start')).toBe(false);
+
+    // No release is needed; a redundant q_release is a no-op.
+    applyCommand(state, { type: 'q_release', worldPos: aim });
+    expect(state.harpoons.length).toBe(1);
+    expect(state.stats.hooksFired).toBe(1);
   });
 
-  it('applies a 20% movement slow while charging Q', () => {
+  it('does not slow movement while moving and casting Q', () => {
     const state = makePractice(12);
-    applyCommand(state, { type: 'move', worldPos: { x: 1500, y: 700 } });
-    applyCommand(state, { type: 'q_press', worldPos: { x: 1600, y: 700 } });
+    const start = { ...state.player.pos };
+    applyCommand(state, { type: 'move', worldPos: { x: start.x + 400, y: start.y } });
+    applyCommand(state, { type: 'q_press', worldPos: { x: start.x + 400, y: start.y } });
 
     stepSimulation(state, 0.1);
-    expect(state.player.qCharging).toBe(true);
-    expect(state.player.currentSpeed).toBeCloseTo(355 * 0.8, 3);
-    expect(state.player.currentSpeed).toBeLessThan(state.player.baseSpeed);
+    expect(state.player.qCharging).toBe(false);
+    expect(state.player.currentSpeed).toBe(355);
+    expect(state.player.pos.x).toBeCloseTo(start.x + 35.5, 1);
+    expect(state.player.isMoving).toBe(true);
   });
 
-  it('scales hook range with charge time above the tap range', () => {
-    const shortState = makePractice(13);
-    applyCommand(shortState, { type: 'q_press', worldPos: { x: 1700, y: 700 } });
-    stepSimulation(shortState, 0.4);
-    applyCommand(shortState, { type: 'q_release', worldPos: { x: 1700, y: 700 } });
-
-    const longState = makePractice(13);
-    applyCommand(longState, { type: 'q_press', worldPos: { x: 1700, y: 700 } });
-    stepSimulation(longState, 0.9);
-    applyCommand(longState, { type: 'q_release', worldPos: { x: 1700, y: 700 } });
-
-    const shortHook = shortState.harpoons[0];
-    const longHook = longState.harpoons[0];
-    expect(shortHook.isTapSkewer).toBe(false);
-    expect(longHook.isTapSkewer).toBe(false);
-    expect(shortHook.maxRange).toBeGreaterThan(230);
-    expect(longHook.maxRange).toBeGreaterThan(shortHook.maxRange);
-    expect(longHook.maxRange).toBeGreaterThan(360);
-  });
-
-  it('charged hook hits a dummy, pulls it toward the player, and records stats/events', () => {
+  it('hits the first dummy for 300, does not pull, stops on first hit, refunds 1.0s of active cooldowns, and emits q_hook_hit', () => {
     const state = makePractice(14);
     const start = { ...state.player.pos };
+
+    // Put W, E, and R on cooldown so the Q hit refund is measurable for all four.
+    applyCommand(state, { type: 'cast_w' });
+    applyCommand(state, { type: 'cast_r', worldPos: { x: 300, y: 200 } });
+    applyCommand(state, { type: 'cast_e', worldPos: { x: start.x, y: start.y + 300 } });
+    stepSimulation(state, 0.21); // finish the E dash
+
+    const playerPos = { ...state.player.pos };
+    const first = spawnDummy(state, {
+      pos: { x: playerPos.x + 80, y: playerPos.y },
+      hp: 900,
+      strafeSpeed: 0,
+    });
+    const second = spawnDummy(state, {
+      pos: { x: playerPos.x + 160, y: playerPos.y },
+      hp: 900,
+      strafeSpeed: 0,
+    });
+    const firstPos = { ...first.pos };
+    const secondPos = { ...second.pos };
+
+    applyCommand(state, { type: 'q_press', worldPos: first.pos });
+    expect(state.player.qCooldown).toBe(2.4);
+
+    let beforeHit = {
+      q: state.player.qCooldown,
+      w: state.player.wCooldown,
+      e: state.player.eCooldown,
+      r: state.player.rCooldown,
+    };
+    for (let tick = 0; tick < 20 && state.stats.hooksLanded === 0; tick++) {
+      beforeHit = {
+        q: state.player.qCooldown,
+        w: state.player.wCooldown,
+        e: state.player.eCooldown,
+        r: state.player.rCooldown,
+      };
+      stepSimulation(state, TICK_DT);
+    }
+
+    expect(state.stats.hooksLanded).toBe(1);
+    expect(state.stats.hooksFired).toBe(1);
+    expect(state.player.qCooldown).toBeCloseTo(Math.max(0, beforeHit.q - TICK_DT - 1), 5);
+    expect(state.player.wCooldown).toBeCloseTo(Math.max(0, beforeHit.w - TICK_DT - 1), 5);
+    expect(state.player.eCooldown).toBeCloseTo(Math.max(0, beforeHit.e - TICK_DT - 1), 5);
+    expect(state.player.rCooldown).toBeCloseTo(Math.max(0, beforeHit.r - TICK_DT - 1), 5);
+
+    // 300 damage, no pull, and stops on the first dummy (no pierce to the second).
+    expect(first.hp).toBe(600);
+    expect(first.alive).toBe(true);
+    expect(first.pulledTimer).toBe(0);
+    expect(first.pos).toEqual(firstPos);
+    expect(second.hp).toBe(900);
+    expect(second.alive).toBe(true);
+    expect(second.pos).toEqual(secondPos);
+    expect(state.harpoons.length).toBe(0);
+
+    const events = drainEvents(state);
+    expect(events.some((e) => e.type === 'q_cast')).toBe(true);
+    expect(events.some((e) => e.type === 'q_hook_hit')).toBe(true);
+  });
+
+  it('hits the physically nearer dummy when two dummies intersect the bolt in the same step, even if the farther dummy is earlier in state.dummies', () => {
+    const state = makePractice(16);
+    const start = { ...state.player.pos };
+
+    // Both dummies sit along the bolt's path and are within hit range of the
+    // very first TICK_DT travel segment. Spawn the FARTHER dummy first so the
+    // array order would otherwise favor it.
+    const farther = spawnDummy(state, {
+      pos: { x: start.x + 65, y: start.y },
+      hp: 900,
+      strafeSpeed: 0,
+    });
+    const nearer = spawnDummy(state, {
+      pos: { x: start.x + 40, y: start.y },
+      hp: 900,
+      strafeSpeed: 0,
+    });
+    expect(state.dummies.indexOf(farther)).toBeLessThan(state.dummies.indexOf(nearer));
+
+    applyCommand(state, { type: 'q_press', worldPos: { x: start.x + 400, y: start.y } });
+    stepSimulation(state, TICK_DT);
+
+    expect(nearer.hp).toBe(600);
+    expect(farther.hp).toBe(900);
+    expect(state.stats.hooksLanded).toBe(1);
+  });
+
+  it('clamps cooldown refunds at zero', () => {
+    const state = makePractice(15);
+    const start = { ...state.player.pos };
     const dummy = spawnDummy(state, {
-      pos: { x: start.x + 450, y: start.y },
+      pos: { x: start.x + 60, y: start.y },
       hp: 900,
       strafeSpeed: 0,
     });
 
     applyCommand(state, { type: 'q_press', worldPos: dummy.pos });
-    stepSimulation(state, 0.9);
-    applyCommand(state, { type: 'q_release', worldPos: dummy.pos });
+    state.player.wCooldown = 0.5;
+    state.player.eCooldown = 0.25;
+    state.player.rCooldown = 0.4;
 
-    expect(state.harpoons.length).toBe(1);
-    expect(state.harpoons[0].isTapSkewer).toBe(false);
-    expect(state.harpoons[0].maxRange).toBeGreaterThan(450);
-
-    // Harpoon travels ~1120/s; hits within ~0.5s and pulls over 0.28s.
-    stepSimulation(state, 0.5);
-
+    stepSimulation(state, 0.1); // hit occurs on the first tick
     expect(state.stats.hooksLanded).toBe(1);
-    expect(dummy.hp).toBe(900 - 290);
-    expect(dummy.hp).toBeLessThan(900);
-    expect(dummy.alive).toBe(true);
-    expect(dummy.pos.x).toBeLessThan(start.x + 450);
-
-    const events = drainEvents(state);
-    expect(events.some((e) => e.type === 'q_cast')).toBe(true);
-    expect(events.some((e) => e.type === 'q_hook_hit')).toBe(true);
-
-    // Finish the pull: dummy settles 310 units closer to the player.
-    stepSimulation(state, 0.4);
-    expect(dummy.pos.x).toBeCloseTo(start.x + 450 - 310, 1);
-    expect(state.stats.hooksLanded).toBe(1);
+    expect(state.player.qCooldown).toBeCloseTo(2.4 - 0.1 - 1.0, 2);
+    expect(state.player.wCooldown).toBe(0);
+    expect(state.player.eCooldown).toBe(0);
+    expect(state.player.rCooldown).toBe(0);
   });
 });
 
@@ -256,10 +316,12 @@ describe('W Abyssal Surge', () => {
     applyCommand(qState, { type: 'cast_w' });
     stepSimulation(qState, TICK_DT);
     expect(qState.player.wActiveTimer).toBeGreaterThan(0);
+    expect(qState.player.currentSpeed).toBeGreaterThan(355);
     applyCommand(qState, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
     expect(qState.player.wActiveTimer).toBe(0);
     stepSimulation(qState, TICK_DT);
-    expect(qState.player.currentSpeed).toBeLessThan(355);
+    expect(qState.player.wActiveTimer).toBe(0);
+    expect(qState.player.currentSpeed).toBe(355);
 
     const eState = makePractice(23);
     applyCommand(eState, { type: 'cast_w' });
@@ -278,10 +340,10 @@ describe('W Abyssal Surge', () => {
 });
 
 /* ========================================================================== *
- * E — Phantom Undertow
+ * E — Riptide Echo
  * ========================================================================== */
 
-describe('E Phantom Undertow', () => {
+describe('E Riptide Echo', () => {
   it('dashes, spawns an echo, waits 0.85s, redirects return to the current player position, and stuns', () => {
     const state = makePractice(31);
     const start = { ...state.player.pos };
@@ -374,14 +436,15 @@ describe('R Deep X Execute', () => {
     expect(pointInExecuteX({ x: 530, y: 500 }, center, armLength, armWidth, 10)).toBe(true);
   });
 
-  it('executes a dummy below threshold, blinks to X center, grants reset window, and emits r_execute', () => {
+  it('1-shots a full-HP dummy inside the X hitbox, blinks to X center, grants reset window, and emits r_execute', () => {
     const state = makePractice(41);
     const dummy = spawnDummy(state, {
       pos: { x: 1300, y: 700 },
-      hp: 300,
+      hp: 900,
       strafeSpeed: 0,
     });
-    expect(dummy.hp).toBeLessThanOrEqual(dummy.executeThreshold);
+    expect(dummy.hp).toBe(900);
+    expect(dummy.hp).toBeGreaterThan(dummy.executeThreshold);
 
     applyCommand(state, { type: 'cast_r', worldPos: { x: 1300, y: 700 } });
     expect(state.executeZones.length).toBe(1);
@@ -411,33 +474,35 @@ describe('R Deep X Execute', () => {
     expect(state.executeZones[0].executedCount).toBe(1);
   });
 
-  it('deals damage without blinking or granting reset when the dummy is above threshold', () => {
+  it('misses a dummy placed outside the X hitbox without killing, blinking, or granting a reset', () => {
     const state = makePractice(42);
+    const start = { ...state.player.pos };
     const dummy = spawnDummy(state, {
-      pos: { x: 1300, y: 700 },
+      pos: { x: 1300, y: 860 },
       hp: 900,
       strafeSpeed: 0,
     });
     expect(dummy.hp).toBeGreaterThan(dummy.executeThreshold);
 
     applyCommand(state, { type: 'cast_r', worldPos: { x: 1300, y: 700 } });
-    drainEvents(state);
-    stepSimulation(state, 0.5);
+    stepSimulation(state, TICK_DT);
+    expect(state.player.rCooldown).toBeGreaterThan(0);
+    stepSimulation(state, 0.45);
 
     expect(dummy.alive).toBe(true);
-    expect(dummy.hp).toBe(900 - 260);
+    expect(dummy.hp).toBe(900);
     expect(state.stats.executesLanded).toBe(0);
     expect(state.stats.executeChain).toBe(0);
 
-    expect(state.player.pos.x).toBeCloseTo(1100, 5);
-    expect(state.player.pos.y).toBeCloseTo(700, 5);
+    expect(state.player.pos).toEqual(start);
     expect(state.player.rResetTimer).toBe(0);
     expect(state.player.rResetCharges).toBe(0);
     expect(state.player.rCooldown).toBeGreaterThan(0);
 
     const events = drainEvents(state);
-    expect(events.some((e) => e.type === 'r_hit')).toBe(true);
+    expect(events.some((e) => e.type === 'r_cast')).toBe(true);
     expect(events.some((e) => e.type === 'r_execute')).toBe(false);
+    expect(events.some((e) => e.type === 'r_hit')).toBe(false);
   });
 });
 

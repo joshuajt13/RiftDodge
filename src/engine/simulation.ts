@@ -4,10 +4,10 @@
  * 100% pure TypeScript: no DOM, Canvas, React, or browser globals. The engine
  * owns all gameplay rules:
  *   - Tier-1-boots grounded movement, right-click move, immediate `S` Stop
- *   - Q Tide Harpoon (tap skewer / charged hook + pull)
+ *   - Q Tide Harpoon (instant-cast linear skillshot bolt)
  *   - W Abyssal Surge (decaying +40% movespeed burst)
- *   - E Phantom Undertow (dash + delayed spectral echo stun line)
- *   - R Deep X Execute (X-shaped telegraph, execute threshold, blink, reset)
+ *   - E Riptide Echo (dash + delayed spectral echo stun line)
+ *   - R Deep X Execute (X-shaped telegraph, guaranteed execute, blink, reset)
  *   - Flash blink, practice cooldown reset
  *   - Enemy dummies with execute thresholds and hostile telegraphed skillshots
  *
@@ -70,24 +70,15 @@ const HIT_INVULN = 1.0;
 const HIT_FLASH = 0.35;
 const HIT_SHAKE = 14;
 
-const Q_MAX_COOLDOWN = 5.5;
+const Q_MAX_COOLDOWN = 2.4;
 const Q_MAX_CHARGE = 1.6;
 const Q_MAX_HOLD = 2.6;
-const Q_TAP_THRESHOLD = 0.25;
-const Q_TAP_RANGE = 230;
-const Q_TAP_SPEED = 1150;
-const Q_TAP_RADIUS = 18;
-const Q_TAP_DAMAGE = 240;
-const Q_TAP_PULL = 70;
-const Q_TAP_PULL_TIME = 0.16;
-const Q_HOOK_MIN_RANGE = 360;
-const Q_HOOK_MAX_RANGE = 760;
-const Q_HOOK_SPEED = 1120;
-const Q_HOOK_RADIUS = 17;
-const Q_HOOK_DAMAGE = 290;
-const Q_HOOK_PULL = 310;
-const Q_HOOK_PULL_TIME = 0.28;
-const Q_CAST_ANIM = 0.25;
+const Q_BOLT_RANGE = 820;
+const Q_BOLT_SPEED = 1650;
+const Q_BOLT_RADIUS = 16;
+const Q_BOLT_DAMAGE = 300;
+const Q_HIT_CD_REFUND = 1.0;
+const Q_CAST_ANIM = 0.16;
 const HOOK_SCORE = 220;
 
 const W_DURATION = 4.0;
@@ -113,7 +104,6 @@ const R_DELAY = 0.4;
 const R_ARM_LENGTH = 115;
 const R_ARM_WIDTH = 38;
 const R_FADE = 0.55;
-const R_DAMAGE = 260;
 const R_EXECUTE_SCORE = 500;
 const R_BLINK_SHAKE = 12;
 const R_CAST_ANIM = 0.25;
@@ -366,7 +356,6 @@ function aimAngleFrom(playerPos: Vec2, target: Vec2, fallback: number): number {
 function fireHarpoon(state: GameState): void {
   const p = state.player;
   const stats = state.stats;
-  const chargeTime = p.qChargeTime;
 
   p.qCharging = false;
   p.qChargeTime = 0;
@@ -374,25 +363,6 @@ function fireHarpoon(state: GameState): void {
   p.castAnimTimer = Q_CAST_ANIM;
   p.castKind = 'q_cast';
   stats.hooksFired += 1;
-
-  const isTap = chargeTime < Q_TAP_THRESHOLD;
-  let maxRange: number;
-  let speed: number;
-  let radius: number;
-  if (isTap) {
-    maxRange = Q_TAP_RANGE;
-    speed = Q_TAP_SPEED;
-    radius = Q_TAP_RADIUS;
-  } else {
-    const chargeRatio = clamp(
-      (chargeTime - Q_TAP_THRESHOLD) / (p.qMaxCharge - Q_TAP_THRESHOLD),
-      0,
-      1,
-    );
-    maxRange = Q_HOOK_MIN_RANGE + (Q_HOOK_MAX_RANGE - Q_HOOK_MIN_RANGE) * chargeRatio;
-    speed = Q_HOOK_SPEED;
-    radius = Q_HOOK_RADIUS;
-  }
 
   const angle = p.qAimAngle;
   p.facingAngle = angle;
@@ -402,15 +372,15 @@ function fireHarpoon(state: GameState): void {
     id: nextId(state, 'harpoon'),
     pos: { ...p.pos },
     origin: { ...p.pos },
-    vel: { x: dir.x * speed, y: dir.y * speed },
+    vel: { x: dir.x * Q_BOLT_SPEED, y: dir.y * Q_BOLT_SPEED },
     angle,
-    speed,
-    maxRange,
+    speed: Q_BOLT_SPEED,
+    maxRange: Q_BOLT_RANGE,
     traveled: 0,
-    radius,
+    radius: Q_BOLT_RADIUS,
     age: 0,
-    maxAge: maxRange / speed + 0.25,
-    isTapSkewer: isTap,
+    maxAge: Q_BOLT_RANGE / Q_BOLT_SPEED + 0.25,
+    isTapSkewer: false,
     hitTargetId: null,
     pulling: false,
     pullTimer: 0,
@@ -420,7 +390,7 @@ function fireHarpoon(state: GameState): void {
     type: 'q_cast',
     pos: { ...p.pos },
     angle,
-    value: maxRange,
+    value: Q_BOLT_RANGE,
   });
 }
 
@@ -466,40 +436,25 @@ export function applyCommand(state: GameState, cmd: InputCommand): void {
     }
 
     case 'q_press': {
-      if (player.qCooldown <= 0 && !player.qCharging) {
+      if (player.qCooldown <= 0) {
         const angle = aimAngleFrom(player.pos, cmd.worldPos, player.facingAngle);
-        player.qCharging = true;
-        player.qChargeTime = 0;
         player.qAimAngle = angle;
         player.facingAngle = angle;
         player.wActiveTimer = 0;
-        player.castKind = 'q_charge';
-        player.castAnimTimer = 0;
-        emit(state, {
-          type: 'q_charge_start',
-          pos: { ...player.pos },
-          angle,
-        });
+        player.qCharging = false;
+        player.qChargeTime = 0;
+        fireHarpoon(state);
       }
       break;
     }
 
     case 'q_aim': {
-      if (player.qCharging) {
-        const angle = aimAngleFrom(player.pos, cmd.worldPos, player.facingAngle);
-        player.qAimAngle = angle;
-        player.facingAngle = angle;
-      }
+      // Instant-cast Q has no charging/aim phase; kept for API compatibility.
       break;
     }
 
     case 'q_release': {
-      if (player.qCharging) {
-        const angle = aimAngleFrom(player.pos, cmd.worldPos, player.qAimAngle);
-        player.qAimAngle = angle;
-        player.facingAngle = angle;
-        fireHarpoon(state);
-      }
+      // Instant-cast Q fires on press; kept for API compatibility.
       break;
     }
 
@@ -744,12 +699,6 @@ function updatePlayerTimers(state: GameState, dt: number): void {
     p.wActiveTimer = Math.max(0, p.wActiveTimer - dt);
   }
 
-  if (p.qCharging) {
-    p.qChargeTime += dt;
-    if (p.qChargeTime >= p.qMaxHold) {
-      fireHarpoon(state);
-    }
-  }
 }
 
 function computeCurrentSpeed(p: GameState['player']): number {
@@ -757,7 +706,6 @@ function computeCurrentSpeed(p: GameState['player']): number {
   if (p.wActiveTimer > 0 && p.wDuration > 0) {
     speed *= 1 + W_MS_BONUS * clamp(p.wActiveTimer / p.wDuration, 0, 1);
   }
-  if (p.qCharging) speed *= 0.8;
   return speed;
 }
 
@@ -862,47 +810,43 @@ function updateHarpoons(state: GameState, dt: number): void {
       harpoonHits.set(harpoon, hits);
     }
 
+    // Select the dummy whose collision is earliest along this travel segment,
+    // independent of array order, so the physically nearest target is hit.
+    let bestDummy: EnemyDummy | null = null;
+    let bestEntryT = Infinity;
+    let bestProj = Infinity;
     for (const dummy of state.dummies) {
       if (!dummy.alive || hits.has(dummy.id)) continue;
+      const hitRadius = harpoon.radius + dummy.radius;
       const distance = pointToSegmentDistance(dummy.pos, prevPos, harpoon.pos);
-      if (distance > harpoon.radius + dummy.radius) continue;
+      if (distance > hitRadius) continue;
 
-      hits.add(dummy.id);
-      const wasAlive = dummy.alive;
-      const damage = harpoon.isTapSkewer ? Q_TAP_DAMAGE : Q_HOOK_DAMAGE;
-      applyDamageToDummy(dummy, damage);
+      const dx = dummy.pos.x - prevPos.x;
+      const dy = dummy.pos.y - prevPos.y;
+      const proj = dx * dirX + dy * dirY;
+      const perpSq = Math.max(0, dx * dx + dy * dy - proj * proj);
+      const entryT = proj - Math.sqrt(Math.max(0, hitRadius * hitRadius - perpSq));
 
-      if (harpoon.hitTargetId === null && wasAlive) {
-        let toPlayer = normalize({
-          x: state.player.pos.x - dummy.pos.x,
-          y: state.player.pos.y - dummy.pos.y,
-        });
-        if (toPlayer.x === 0 && toPlayer.y === 0) {
-          toPlayer = { x: -dirX, y: -dirY };
-        }
-        const pullDistance = harpoon.isTapSkewer ? Q_TAP_PULL : Q_HOOK_PULL;
-        const pullTime = harpoon.isTapSkewer ? Q_TAP_PULL_TIME : Q_HOOK_PULL_TIME;
-        const dest = clampToArenaPoint(
-          state.arenaWidth,
-          state.arenaHeight,
-          {
-            x: dummy.pos.x + toPlayer.x * pullDistance,
-            y: dummy.pos.y + toPlayer.y * pullDistance,
-          },
-          40,
-        );
-        dummy.pulledTimer = pullTime;
-        dummy.pullDest = dest;
-        if (dummy.alive) {
-          dummy.vel = {
-            x: (dest.x - dummy.pos.x) / pullTime,
-            y: (dest.y - dummy.pos.y) / pullTime,
-          };
-        }
-        harpoon.hitTargetId = dummy.id;
-        harpoon.pulling = true;
-        harpoon.pullTimer = pullTime;
+      if (
+        entryT < bestEntryT - 1e-9 ||
+        (Math.abs(entryT - bestEntryT) <= 1e-9 && proj < bestProj)
+      ) {
+        bestDummy = dummy;
+        bestEntryT = entryT;
+        bestProj = proj;
       }
+    }
+
+    if (bestDummy) {
+      const dummy = bestDummy;
+      hits.add(dummy.id);
+      applyDamageToDummy(dummy, Q_BOLT_DAMAGE);
+
+      const p = state.player;
+      p.qCooldown = Math.max(0, p.qCooldown - Q_HIT_CD_REFUND);
+      p.wCooldown = Math.max(0, p.wCooldown - Q_HIT_CD_REFUND);
+      p.eCooldown = Math.max(0, p.eCooldown - Q_HIT_CD_REFUND);
+      p.rCooldown = Math.max(0, p.rCooldown - Q_HIT_CD_REFUND);
 
       state.stats.hooksLanded += 1;
       addCombo(state, 1);
@@ -911,13 +855,11 @@ function updateHarpoons(state: GameState, dt: number): void {
         type: 'q_hook_hit',
         pos: { ...dummy.pos },
         angle: harpoon.angle,
-        value: damage,
+        value: Q_BOLT_DAMAGE,
       });
 
-      if (harpoon.isTapSkewer) {
-        done = true;
-        break;
-      }
+      harpoon.hitTargetId = dummy.id;
+      done = true;
     }
 
     if (
@@ -934,7 +876,7 @@ function updateHarpoons(state: GameState, dt: number): void {
 }
 
 /* ========================================================================== *
- * E — Phantom Undertow echo update
+ * E — Riptide Echo echo update
  * ========================================================================== */
 
 function updateEchoes(state: GameState, dt: number): void {
@@ -1054,36 +996,28 @@ function updateExecuteZones(state: GameState, dt: number): void {
             continue;
           }
 
-          if (dummy.hp <= dummy.executeThreshold) {
-            dummy.hp = 0;
-            dummy.alive = false;
-            dummy.respawnTimer = DUMMY_RESPAWN_TIME;
-            dummy.pulledTimer = 0;
-            dummy.pullDest = null;
-            dummy.vel = { x: 0, y: 0 };
-            zone.executedCount += 1;
+          // Deep X Execute is a guaranteed execute: any alive dummy in the X dies.
+          dummy.hp = 0;
+          dummy.alive = false;
+          dummy.respawnTimer = DUMMY_RESPAWN_TIME;
+          dummy.pulledTimer = 0;
+          dummy.pullDest = null;
+          dummy.vel = { x: 0, y: 0 };
+          zone.executedCount += 1;
 
-            state.stats.executesLanded += 1;
-            state.stats.executeChain += 1;
-            if (state.stats.executeChain > state.stats.maxExecuteChain) {
-              state.stats.maxExecuteChain = state.stats.executeChain;
-            }
-            addCombo(state, 2);
-            const gain = R_EXECUTE_SCORE * Math.max(1, state.stats.executeChain);
-            state.stats.score += gain;
-            emit(state, {
-              type: 'r_execute',
-              pos: { ...dummy.pos },
-              value: gain,
-            });
-          } else {
-            applyDamageToDummy(dummy, R_DAMAGE);
-            emit(state, {
-              type: 'r_hit',
-              pos: { ...dummy.pos },
-              value: R_DAMAGE,
-            });
+          state.stats.executesLanded += 1;
+          state.stats.executeChain += 1;
+          if (state.stats.executeChain > state.stats.maxExecuteChain) {
+            state.stats.maxExecuteChain = state.stats.executeChain;
           }
+          addCombo(state, 2);
+          const gain = R_EXECUTE_SCORE * Math.max(1, state.stats.executeChain);
+          state.stats.score += gain;
+          emit(state, {
+            type: 'r_execute',
+            pos: { ...dummy.pos },
+            value: gain,
+          });
         }
 
         if (zone.executedCount > 0) {

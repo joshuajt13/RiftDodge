@@ -364,59 +364,70 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: GameState['projectiles
 /* ----------------------------- Kit entities ------------------------------- */
 
 function drawHarpoons(ctx: CanvasRenderingContext2D, s: GameState): void {
-  const o = s.player.pos;
   for (const h of s.harpoons) {
     ctx.save();
-    // tether chain
-    const dx = h.pos.x - o.x;
-    const dy = h.pos.y - o.y;
-    const len = Math.hypot(dx, dy);
-    ctx.strokeStyle = 'rgba(94,234,212,0.55)';
-    ctx.lineWidth = 3.4;
-    ctx.beginPath();
-    ctx.moveTo(o.x, o.y);
-    ctx.lineTo(h.pos.x, h.pos.y);
-    ctx.stroke();
-    ctx.strokeStyle = '#d9c28a';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]); // chain links
-    ctx.beginPath();
-    ctx.moveTo(o.x, o.y);
-    ctx.lineTo(h.pos.x, h.pos.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // wake
-    const wake = ctx.createLinearGradient(h.pos.x, h.pos.y, h.pos.x - Math.cos(h.angle) * Math.min(90, len), h.pos.y - Math.sin(h.angle) * Math.min(90, len));
-    wake.addColorStop(0, 'rgba(94,234,212,0.7)');
-    wake.addColorStop(1, 'rgba(94,234,212,0)');
-    ctx.strokeStyle = wake;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(h.pos.x, h.pos.y);
-    ctx.lineTo(h.pos.x - Math.cos(h.angle) * Math.min(90, len), h.pos.y - Math.sin(h.angle) * Math.min(90, len));
-    ctx.stroke();
-    // head
     ctx.translate(h.pos.x, h.pos.y);
     ctx.rotate(h.angle);
-    glow(ctx, 0, 0, 22, TEAL, 0.5);
-    ctx.fillStyle = GOLD;
-    ctx.strokeStyle = '#7a5a22';
-    ctx.lineWidth = 1;
+    const wakeLen = Math.min(110, Math.max(0, h.traveled));
+    ctx.globalCompositeOperation = 'lighter';
+    // outer teal aura glow
+    glow(ctx, 2, 0, 30, TEAL, 0.55);
+    // bright tapered wake trailing behind the bolt, capped by distance traveled
+    if (wakeLen > 2) {
+      const wake = ctx.createLinearGradient(0, 0, -wakeLen, 0);
+      wake.addColorStop(0, 'rgba(94,234,212,0.78)');
+      wake.addColorStop(0.45, 'rgba(20,184,166,0.32)');
+      wake.addColorStop(1, 'rgba(20,184,166,0)');
+      ctx.fillStyle = wake;
+      ctx.beginPath();
+      ctx.moveTo(2, -6.5);
+      ctx.lineTo(-wakeLen, 0);
+      ctx.lineTo(2, 6.5);
+      ctx.closePath();
+      ctx.fill();
+      // bone-gold inner velocity streak
+      const goldWake = ctx.createLinearGradient(0, 0, -wakeLen * 0.7, 0);
+      goldWake.addColorStop(0, 'rgba(245,200,107,0.65)');
+      goldWake.addColorStop(1, 'rgba(245,200,107,0)');
+      ctx.strokeStyle = goldWake;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-wakeLen * 0.7, 0);
+      ctx.stroke();
+    }
+    // lance / diamond energy bolt body
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#5eead4';
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(14, 0);
-    ctx.lineTo(3, -6);
-    ctx.lineTo(4, -3);
-    ctx.lineTo(-2, -5);
-    ctx.lineTo(-1, -2);
-    ctx.lineTo(-7, -2.4);
-    ctx.lineTo(-7, 2.4);
-    ctx.lineTo(-1, 2);
-    ctx.lineTo(-2, 5);
-    ctx.lineTo(4, 3);
-    ctx.lineTo(3, 6);
+    ctx.moveTo(23, 0);
+    ctx.lineTo(4, -7.5);
+    ctx.lineTo(-8, -4);
+    ctx.lineTo(-13, 0);
+    ctx.lineTo(-8, 4);
+    ctx.lineTo(4, 7.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    // gold chevron accent
+    ctx.strokeStyle = 'rgba(245,200,107,0.9)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-3, -5.5);
+    ctx.lineTo(2, 0);
+    ctx.lineTo(-3, 5.5);
+    ctx.stroke();
+    // hot inner core
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(17, 0);
+    ctx.lineTo(2, -3);
+    ctx.lineTo(-8, 0);
+    ctx.lineTo(2, 3);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -489,11 +500,6 @@ function drawEcho(ctx: CanvasRenderingContext2D, e: UndertowEcho, s: GameState, 
   ctx.restore();
 }
 
-/** executeThreshold may be an absolute HP value or a 0..1 fraction of max HP. */
-function execHp(d: EnemyDummy): number {
-  return d.executeThreshold <= 1 ? d.executeThreshold * d.maxHp : d.executeThreshold;
-}
-
 function drawExecuteZone(ctx: CanvasRenderingContext2D, z: ExecuteZone, t: number): void {
   ctx.save();
   ctx.translate(z.pos.x, z.pos.y);
@@ -563,7 +569,6 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
   const y = d.pos.y;
   const r = d.radius;
   const hpF = Math.max(0, Math.min(1, d.hp / d.maxHp));
-  const exec = d.hp <= execHp(d);
   // shadow
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -576,7 +581,7 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
   g.addColorStop(0, '#6b7a82');
   g.addColorStop(1, '#2b373d');
   ctx.fillStyle = g;
-  ctx.strokeStyle = exec ? CRIMSON : '#94a3b8';
+  ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 1.6;
   ellipse(ctx, 0, 0, r, r * 0.92);
   ctx.fill();
@@ -591,7 +596,7 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
   ctx.fillStyle = '#556168';
   ellipse(ctx, 0, 0, r * 0.52, r * 0.52);
   ctx.fill();
-  ctx.fillStyle = exec ? CRIMSON : '#9fb3bb';
+  ctx.fillStyle = '#9fb3bb';
   ctx.fillRect(-r * 0.4, -1.2, r * 0.8, 2.4); // visor slit
   if (flash > 0) {
     ctx.globalAlpha = flash * 0.7;
@@ -639,14 +644,9 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
   ctx.save();
   ctx.fillStyle = 'rgba(3,8,12,0.85)';
   ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
-  const fillCol = exec ? CRIMSON : '#34d399';
+  const fillCol = '#34d399';
   ctx.fillStyle = fillCol;
-  if (exec) {
-    ctx.shadowColor = CRIMSON;
-    ctx.shadowBlur = 8 + 6 * Math.sin(t * 10);
-  }
   ctx.fillRect(bx, by, bw * hpF, bh);
-  ctx.shadowBlur = 0;
   // segments
   ctx.strokeStyle = 'rgba(3,8,12,0.8)';
   ctx.lineWidth = 1;
@@ -657,33 +657,7 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
     ctx.lineTo(bx + (bw * i) / segs, by + bh);
   }
   ctx.stroke();
-  // execute threshold notch
-  const tf = Math.max(0, Math.min(1, execHp(d) / d.maxHp));
-  const nxp = bx + bw * tf;
-  ctx.shadowColor = GOLD;
-  ctx.shadowBlur = 6;
-  ctx.fillStyle = exec ? '#fff' : GOLD;
-  ctx.fillRect(nxp - 1, by - 4, 2, bh + 8);
-  ctx.shadowBlur = 0;
   ctx.restore();
-
-  // pulsing X mark
-  if (exec) {
-    ctx.save();
-    ctx.translate(bx + bw + 11, by + bh / 2);
-    const pu = 0.75 + 0.25 * Math.sin(t * 10);
-    ctx.scale(pu, pu);
-    ctx.strokeStyle = CRIMSON;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.shadowColor = CRIMSON;
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(-5, -5); ctx.lineTo(5, 5);
-    ctx.moveTo(5, -5); ctx.lineTo(-5, 5);
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 /* ----------------------------- Cursor ------------------------------------ */
@@ -818,14 +792,15 @@ export function renderGameFrame(
   }
   ctx.restore();
 
-  // cursor — tints crimson over an execute-ready enemy
+  // cursor — tints crimson over an alive dummy while R is ready to one-shot
+  const rReady = p.rCooldown <= 0 || p.rResetTimer > 0;
   let hovering = false;
   for (const d of state.dummies) {
-    if (!d.alive || d.hp > execHp(d)) continue;
+    if (!d.alive) continue;
     if (Math.hypot(d.pos.x - cursorWorld.x, d.pos.y - cursorWorld.y) <= d.radius + 6) {
       hovering = true;
       break;
     }
   }
-  drawCursor(ctx, cursorScreen, settings.cursorScale, hovering ? CRIMSON : '#5eead4');
+  drawCursor(ctx, cursorScreen, settings.cursorScale, hovering && rReady ? CRIMSON : '#5eead4');
 }
