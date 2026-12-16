@@ -262,6 +262,8 @@ export interface MouseSettings {
   /** 0 – 1. */
   sfxVolume: number;
   sfxMuted: boolean;
+  /** D-006: zero ability cooldowns (Q tracks auto-attack cadence). */
+  zeroCooldowns: boolean;
   keybinds: Keybinds;
 }
 
@@ -276,6 +278,7 @@ export const DEFAULT_MOUSE_SETTINGS: MouseSettings = {
   showRangeIndicators: true,
   sfxVolume: 0.7,
   sfxMuted: false,
+  zeroCooldowns: false,
   keybinds: { ...DEFAULT_KEYBINDS },
 };
 
@@ -580,6 +583,8 @@ export interface GameState {
   /** Countdown to next enemy projectile spawn, in seconds. */
   spawnTimer: number;
   incomingEnabled: boolean;
+  /** D-006: zero ability cooldowns active for this run. */
+  zeroCooldowns: boolean;
   /** Difficulty ramp accumulated over the run. */
   difficultyScale: number;
   /** Events emitted during the current tick; consumers drain + clear. */
@@ -616,4 +621,5 @@ export type InputCommand =
   | { type: 'cast_e'; worldPos: Vec2 }
   | { type: 'cast_r'; worldPos: Vec2 }
   | { type: 'blink'; worldPos: Vec2 }
-  | { type: 'reset_cooldowns' };
+  | { type: 'reset_cooldowns' }
+  | { type: 'set_zero_cooldowns'; enabled: boolean };

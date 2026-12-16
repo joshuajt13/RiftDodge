@@ -92,6 +92,7 @@ describe('sanitizeSettings', () => {
       cameraLocked: 'yes',
       usePointerLock: 1,
       sfxMuted: null,
+      zeroCooldowns: 'yes',
       keybinds: {
         stop: 'KeyX',
         skillQ: '  KeyZ  ',
@@ -115,6 +116,7 @@ describe('sanitizeSettings', () => {
     expect(settings.cameraLocked).toBe(DEFAULT_MOUSE_SETTINGS.cameraLocked);
     expect(settings.usePointerLock).toBe(DEFAULT_MOUSE_SETTINGS.usePointerLock);
     expect(settings.sfxMuted).toBe(DEFAULT_MOUSE_SETTINGS.sfxMuted);
+    expect(settings.zeroCooldowns).toBe(DEFAULT_MOUSE_SETTINGS.zeroCooldowns);
 
     expect(settings.keybinds.stop).toBe('KeyX');
     expect(settings.keybinds.skillQ).toBe('KeyZ');
@@ -126,6 +128,15 @@ describe('sanitizeSettings', () => {
     expect(settings.keybinds.toggleCameraLock).toBe(DEFAULT_KEYBINDS.toggleCameraLock);
     expect(settings.keybinds.quickRestart).toBe('F5');
     expect(settings.keybinds.resetCooldowns).toBe(DEFAULT_KEYBINDS.resetCooldowns);
+  });
+
+  it('defaults zeroCooldowns to false and rejects non-boolean corrupt values', () => {
+    expect(sanitizeSettings({}).zeroCooldowns).toBe(false);
+    expect(sanitizeSettings({ zeroCooldowns: 'true' }).zeroCooldowns).toBe(false);
+    expect(sanitizeSettings({ zeroCooldowns: 1 }).zeroCooldowns).toBe(false);
+    expect(sanitizeSettings({ zeroCooldowns: null }).zeroCooldowns).toBe(false);
+    expect(sanitizeSettings({ zeroCooldowns: undefined }).zeroCooldowns).toBe(false);
+    expect(sanitizeSettings({ zeroCooldowns: true }).zeroCooldowns).toBe(true);
   });
 
   it('returns complete defaults for non-object input or missing keybinds', () => {
@@ -156,6 +167,7 @@ describe('settings persistence', () => {
       showRangeIndicators: false,
       sfxVolume: 0.25,
       sfxMuted: true,
+      zeroCooldowns: true,
       keybinds: {
         stop: 'KeyX',
         skillQ: 'KeyQ',
@@ -202,11 +214,14 @@ describe('settings persistence', () => {
       ...DEFAULT_MOUSE_SETTINGS,
       cursorScale: 1.8,
       sfxMuted: true,
+      zeroCooldowns: true,
       keybinds: { ...DEFAULT_KEYBINDS, stop: 'KeyX' },
     });
+    expect(loadSettings().zeroCooldowns).toBe(true);
 
     const reset = resetSettings();
     expect(reset).toEqual(defaults());
+    expect(reset.zeroCooldowns).toBe(false);
     expect(loadSettings()).toEqual(defaults());
     expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? 'null')).toEqual(defaults());
   });

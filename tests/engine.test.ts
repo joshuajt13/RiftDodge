@@ -130,7 +130,8 @@ describe('Q Tide Bolt', () => {
 
     expect(state.player.qCharging).toBe(false);
     expect(state.player.qChargeTime).toBe(0);
-    expect(state.player.qCooldown).toBe(2.4);
+    expect(state.player.qCooldown).toBe(0.75);
+    expect(state.player.qMaxCooldown).toBe(0.75);
     expect(state.stats.hooksFired).toBe(1);
     expect(state.harpoons.length).toBe(1);
 
@@ -188,7 +189,7 @@ describe('Q Tide Bolt', () => {
     const secondPos = { ...second.pos };
 
     applyCommand(state, { type: 'q_press', worldPos: first.pos });
-    expect(state.player.qCooldown).toBe(2.4);
+    expect(state.player.qCooldown).toBe(0.75);
 
     let beforeHit = {
       q: state.player.qCooldown,
@@ -208,7 +209,9 @@ describe('Q Tide Bolt', () => {
 
     expect(state.stats.hooksLanded).toBe(1);
     expect(state.stats.hooksFired).toBe(1);
-    expect(state.player.qCooldown).toBeCloseTo(Math.max(0, beforeHit.q - TICK_DT - 1), 5);
+    // Q retains its steady 0.75s auto-attack cooldown (elapsed time only, no self-refund).
+    expect(state.player.qCooldown).toBeCloseTo(Math.max(0, beforeHit.q - TICK_DT), 5);
+    // Q hit refunds 1.0s off W, E, and R cooldowns.
     expect(state.player.wCooldown).toBeCloseTo(Math.max(0, beforeHit.w - TICK_DT - 1), 5);
     expect(state.player.eCooldown).toBeCloseTo(Math.max(0, beforeHit.e - TICK_DT - 1), 5);
     expect(state.player.rCooldown).toBeCloseTo(Math.max(0, beforeHit.r - TICK_DT - 1), 5);
@@ -271,10 +274,71 @@ describe('Q Tide Bolt', () => {
 
     stepSimulation(state, 0.1); // hit occurs on the first tick
     expect(state.stats.hooksLanded).toBe(1);
-    expect(state.player.qCooldown).toBeCloseTo(2.4 - 0.1 - 1.0, 2);
+    expect(state.player.qCooldown).toBeCloseTo(0.75 - 0.1, 2);
     expect(state.player.wCooldown).toBe(0);
     expect(state.player.eCooldown).toBe(0);
     expect(state.player.rCooldown).toBe(0);
+  });
+});
+
+/* ========================================================================== *
+ * D-006 — zeroCooldowns toggle
+ * ========================================================================== */
+
+describe('set_zero_cooldowns toggle', () => {
+  it('clears cooldowns immediately while paused, keeps casts at zero while enabled, and restores 0.75s Q cooldown when disabled', () => {
+    const state = makePractice(17);
+    expect(state.zeroCooldowns).toBe(false);
+
+    // Put all five abilities on cooldown.
+    applyCommand(state, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
+    applyCommand(state, { type: 'cast_w' });
+    applyCommand(state, { type: 'cast_e', worldPos: { x: 1400, y: 700 } });
+    applyCommand(state, { type: 'cast_r', worldPos: { x: 1300, y: 700 } });
+    applyCommand(state, { type: 'blink', worldPos: { x: 900, y: 700 } });
+
+    expect(state.player.qCooldown).toBeGreaterThan(0);
+    expect(state.player.wCooldown).toBeGreaterThan(0);
+    expect(state.player.eCooldown).toBeGreaterThan(0);
+    expect(state.player.rCooldown).toBeGreaterThan(0);
+    expect(state.player.blinkCooldown).toBeGreaterThan(0);
+
+    // Enable while paused: cooldowns clear immediately without recording APM input.
+    state.phase = 'paused';
+    const inputsBefore = state.stats.inputTimestamps.length;
+    applyCommand(state, { type: 'set_zero_cooldowns', enabled: true });
+
+    expect(state.zeroCooldowns).toBe(true);
+    expect(state.stats.inputTimestamps.length).toBe(inputsBefore);
+    expect(state.player.qCooldown).toBe(0);
+    expect(state.player.wCooldown).toBe(0);
+    expect(state.player.eCooldown).toBe(0);
+    expect(state.player.rCooldown).toBe(0);
+    expect(state.player.blinkCooldown).toBe(0);
+
+    // Unpause and cast Q twice back-to-back plus W, E, R, and Blink.
+    state.phase = 'playing';
+    const hooksBefore = state.stats.hooksFired; // 1 from the pre-pause cast
+    applyCommand(state, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
+    applyCommand(state, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
+    expect(state.stats.hooksFired - hooksBefore).toBe(2);
+
+    applyCommand(state, { type: 'cast_w' });
+    applyCommand(state, { type: 'cast_e', worldPos: { x: 1400, y: 700 } });
+    applyCommand(state, { type: 'cast_r', worldPos: { x: 1300, y: 700 } });
+    applyCommand(state, { type: 'blink', worldPos: { x: 900, y: 700 } });
+
+    expect(state.player.qCooldown).toBe(0);
+    expect(state.player.wCooldown).toBe(0);
+    expect(state.player.eCooldown).toBe(0);
+    expect(state.player.rCooldown).toBe(0);
+    expect(state.player.blinkCooldown).toBe(0);
+
+    // Disable: Q is back to its 0.75s auto-attack cadence.
+    applyCommand(state, { type: 'set_zero_cooldowns', enabled: false });
+    expect(state.zeroCooldowns).toBe(false);
+    applyCommand(state, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
+    expect(state.player.qCooldown).toBe(0.75);
   });
 });
 

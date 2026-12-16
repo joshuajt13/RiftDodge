@@ -256,6 +256,9 @@ export function SettingsDrawer({ open, settings, onChange, onReset, onClose }: S
           <Row label="Range & Aim Indicators">
             <Toggle label="Range and Aim Indicators" testId="toggle-range" on={settings.showRangeIndicators} onClick={() => set('showRangeIndicators', !settings.showRangeIndicators)} />
           </Row>
+          <Row label="Zero Cooldowns" hint="Remove cooldowns on Q, W, E, R, and Blink for instant-cast practice.">
+            <Toggle label="Zero Cooldowns" testId="toggle-zero-cooldowns" on={settings.zeroCooldowns} onClick={() => set('zeroCooldowns', !settings.zeroCooldowns)} />
+          </Row>
           <Row label="SFX Mute">
             <Toggle label="SFX Mute" testId="toggle-sfx-mute" on={settings.sfxMuted} onClick={() => set('sfxMuted', !settings.sfxMuted)} />
           </Row>

@@ -13,6 +13,7 @@ export interface HudProps {
   onReturnMenu: () => void;
   onResetCooldowns: () => void;
   onToggleIncoming: () => void;
+  onToggleZeroCooldowns: () => void;
 }
 
 const TEAL = '#14b8a6';
@@ -170,6 +171,7 @@ export function Hud({
   onReturnMenu,
   onResetCooldowns,
   onToggleIncoming,
+  onToggleZeroCooldowns,
 }: HudProps) {
   const { player, stats } = state;
   const kb = settings.keybinds;
@@ -214,16 +216,21 @@ export function Hud({
             {formatTime(stats.elapsed)}
           </span>
         </div>
-        {state.mode === 'practice' && (
-          <div style={{ display: 'flex', gap: 6 }}>
-            <Pill testId="hud-reset-cds" onClick={onResetCooldowns}>
-              Reset CDs ({formatKeybind(kb.resetCooldowns)})
-            </Pill>
-            <Pill testId="hud-toggle-incoming" onClick={onToggleIncoming} active={state.incomingEnabled}>
-              Incoming Shots: {state.incomingEnabled ? 'ON' : 'OFF'}
-            </Pill>
-          </div>
-        )}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <Pill testId="hud-toggle-zero-cds" onClick={onToggleZeroCooldowns} active={settings.zeroCooldowns}>
+            Zero CDs: {settings.zeroCooldowns ? 'ON' : 'OFF'}
+          </Pill>
+          {state.mode === 'practice' && (
+            <>
+              <Pill testId="hud-reset-cds" onClick={onResetCooldowns}>
+                Reset CDs ({formatKeybind(kb.resetCooldowns)})
+              </Pill>
+              <Pill testId="hud-toggle-incoming" onClick={onToggleIncoming} active={state.incomingEnabled}>
+                Incoming Shots: {state.incomingEnabled ? 'ON' : 'OFF'}
+              </Pill>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Top-center */}

@@ -10,6 +10,7 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-003 | Forked Vite + React + TypeScript + Canvas architecture | 2026-12-15 | Accepted (2026-12-15, under D-001) |
 | D-004 | Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract | 2026-12-15 | Accepted (2026-12-15, under D-001); Q superseded by D-005 |
 | D-005 | Q instant linear skillshot bolt (Ezreal-Q style) & R 1-shot execute | 2026-12-16 | Approved (2026-12-16) — owner directive |
+| D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.3.0 |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -85,10 +86,23 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: D-004's Q description (Tide Harpoon tap/charge hook + pull) is superseded by D-005's Tide Bolt; D-004's W, E, movespeed, controls, settings, and R blink/recast structure remain in force. Engine types, simulation, renderer, input, drills, and headless tests must be updated to the new Q and R behavior; independent re-verification required before handoff. `Q` naming in `docs/OWNER-REQUEST.md` remains untouched as historical source input.
 - Evidence: Owner directive verbatim above (2026-12-16); `docs/HANDOFF.md`; `plan.md`.
 
+## D-006 — Zero Cooldowns toggle & auto-attack Q cooldown (0.75s)
+- Date: 2026-12-16
+- Status: **Approved (2026-12-16) — Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.3.0**
+- Decider: owner
+- Context: After playtesting D-005, the owner asked for a no-cooldown practice toggle and for Q's cooldown to match an auto-attack cadence so Q can be fired steadily like an auto attack.
+- Decision: Owner directive, verbatim: > "put a toggle on for zero cooldowns on abilities and make the Q cooldown the same as like an auto attack cool down."
+  - **Q cooldown:** `Q_MAX_COOLDOWN = 0.75`s — a 1.33 casts/sec auto-attack cadence. Q hits still refund 1.0s off W/E/R cooldowns, while Q retains its steady auto-attack rhythm (no self-refund onto Q).
+  - **Zero Cooldowns toggle:** a persistent `zeroCooldowns` setting (stored via `localStorage` like other settings) available both on the in-game HUD in all modes and in Settings. When enabled it removes cooldowns on Q/W/E/R/Blink and immediately clears any active cooldowns when toggled on.
+- Alternatives: Only offering zero cooldowns in Free Practice Sandbox (rejected — owner asked for a toggle on abilities generally); making Q spammable with zero cooldown by default (rejected — owner asked for Q to match auto-attack cadence, with zero cooldowns remaining an opt-in toggle); leaving Q cooldown unchanged (rejected — explicit owner directive).
+- Consequences: Engine cooldown constants/logic, settings persistence, HUD and Settings UI, and headless tests must support `Q_MAX_COOLDOWN = 0.75`s and the `zeroCooldowns` toggle across all modes; independent verification required before handoff. D-004/D-005 Q projectile behavior and 1.0s W/E/R refund on Q hit remain in force.
+- Evidence: Owner directive verbatim above (2026-12-16); `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
 | D-001 | Does the owner approve the RiftDodge M0 plan and M1 scope? | Resolved 2026-12-15 — **Approved** (full build + GitHub Pages) | Owner |
 | D-004 tuning | Confirm starting constants (W +40% decay, E ~0.85s, R ~0.4s, R reset window, ~355 MS baseline) | Approved under D-001 as tunable starting values | Owner |
 | D-005 | Q projectile (Ezreal-Q style) & R 1-shot execute | Resolved — **Approved** (2026-12-16); implemented & verified (GPT-6.3 Astra PASS, 34/34 Vitest) | Owner |
+| D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | Resolved — **Approved**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.3.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

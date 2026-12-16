@@ -75,6 +75,7 @@ export default function App() {
     (m?: GameModeId, d?: DifficultyId) => {
       const sel = selRef.current;
       const next = createGameState(m ?? sel.mode, d ?? sel.difficulty);
+      next.zeroCooldowns = settingsRef.current.zeroCooldowns;
       stateRef.current = next;
       vfxRef.current.clear();
       next.camera.x = next.player.pos.x;
@@ -288,6 +289,7 @@ export default function App() {
   useEffect(() => {
     inputRef.current?.setSettings(settings);
     sfxRef.current.setConfig(settings.sfxVolume, settings.sfxMuted);
+    applyCommand(stateRef.current, { type: 'set_zero_cooldowns', enabled: settings.zeroCooldowns });
   }, [settings]);
 
   // Debug hook for automated playtests.
@@ -316,6 +318,7 @@ export default function App() {
           rResetTimer: s.player.rResetTimer,
           score: s.stats.score,
           hp: s.player.hp,
+          zeroCooldowns: s.zeroCooldowns,
           settings: settingsRef.current,
         };
       },
@@ -368,6 +371,9 @@ export default function App() {
           onToggleIncoming={() => {
             stateRef.current.incomingEnabled = !stateRef.current.incomingEnabled;
             bump();
+          }}
+          onToggleZeroCooldowns={() => {
+            persistSettings({ ...settingsRef.current, zeroCooldowns: !settingsRef.current.zeroCooldowns });
           }}
         />
       )}

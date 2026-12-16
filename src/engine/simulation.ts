@@ -70,7 +70,7 @@ const HIT_INVULN = 1.0;
 const HIT_FLASH = 0.35;
 const HIT_SHAKE = 14;
 
-const Q_MAX_COOLDOWN = 2.4;
+const Q_MAX_COOLDOWN = 0.75;
 const Q_MAX_CHARGE = 1.6;
 const Q_MAX_HOLD = 2.6;
 const Q_BOLT_RANGE = 820;
@@ -233,6 +233,7 @@ export function createGameState(
     difficultyScale: 1,
     events: [],
     rngState,
+    zeroCooldowns: false,
   };
 
   createModeDummies(state);
@@ -359,7 +360,7 @@ function fireHarpoon(state: GameState): void {
 
   p.qCharging = false;
   p.qChargeTime = 0;
-  p.qCooldown = p.qMaxCooldown;
+  p.qCooldown = state.zeroCooldowns ? 0 : p.qMaxCooldown;
   p.castAnimTimer = Q_CAST_ANIM;
   p.castKind = 'q_cast';
   stats.hooksFired += 1;
@@ -404,6 +405,17 @@ function setCastKind(player: GameState['player'], kind: PlayerCastKind, timer: n
  * consumer, never wiped by `stepSimulation`).
  */
 export function applyCommand(state: GameState, cmd: InputCommand): void {
+  if (cmd.type === 'set_zero_cooldowns') {
+    state.zeroCooldowns = cmd.enabled;
+    if (cmd.enabled) {
+      state.player.qCooldown = 0;
+      state.player.wCooldown = 0;
+      state.player.eCooldown = 0;
+      state.player.rCooldown = 0;
+      state.player.blinkCooldown = 0;
+    }
+    return;
+  }
   if (state.phase !== 'playing') return;
   const player = state.player;
   const stats = state.stats;
@@ -461,7 +473,7 @@ export function applyCommand(state: GameState, cmd: InputCommand): void {
     case 'cast_w': {
       if (player.wCooldown <= 0) {
         player.wActiveTimer = player.wDuration;
-        player.wCooldown = player.wMaxCooldown;
+        player.wCooldown = state.zeroCooldowns ? 0 : player.wMaxCooldown;
         player.castAnimTimer = W_CAST_ANIM;
         player.castKind = 'w';
         emit(state, {
@@ -489,7 +501,7 @@ export function applyCommand(state: GameState, cmd: InputCommand): void {
 
         player.eDashDir = dir;
         player.eDashTimer = E_DASH_DURATION;
-        player.eCooldown = player.eMaxCooldown;
+        player.eCooldown = state.zeroCooldowns ? 0 : player.eMaxCooldown;
         player.moveTarget = null;
         player.isStopped = false;
         player.facingAngle = Math.atan2(dir.y, dir.x);
@@ -548,7 +560,7 @@ export function applyCommand(state: GameState, cmd: InputCommand): void {
         if (player.rResetTimer > 0) {
           player.rResetTimer = 0;
         }
-        player.rCooldown = player.rMaxCooldown;
+        player.rCooldown = state.zeroCooldowns ? 0 : player.rMaxCooldown;
         setCastKind(player, 'r', R_CAST_ANIM);
 
         const zone: ExecuteZone = {
@@ -596,7 +608,7 @@ export function applyCommand(state: GameState, cmd: InputCommand): void {
           ARENA_MARGIN,
         );
         player.pos = { ...clamped };
-        player.blinkCooldown = player.blinkMaxCooldown;
+        player.blinkCooldown = state.zeroCooldowns ? 0 : player.blinkMaxCooldown;
         spawnBlinkAfterimages(state, from, player.pos);
         player.invulnTimer = Math.max(player.invulnTimer, BLINK_INVULN);
         setCastKind(player, 'blink', 0.2);
@@ -843,7 +855,6 @@ function updateHarpoons(state: GameState, dt: number): void {
       applyDamageToDummy(dummy, Q_BOLT_DAMAGE);
 
       const p = state.player;
-      p.qCooldown = Math.max(0, p.qCooldown - Q_HIT_CD_REFUND);
       p.wCooldown = Math.max(0, p.wCooldown - Q_HIT_CD_REFUND);
       p.eCooldown = Math.max(0, p.eCooldown - Q_HIT_CD_REFUND);
       p.rCooldown = Math.max(0, p.rCooldown - Q_HIT_CD_REFUND);

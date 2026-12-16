@@ -3,10 +3,10 @@
 Live state for the next agent or the owner. Update after every meaningful step.
 
 ## Current state
-- Phase: **Completed & Verified — D-005 kit revision (Q Tide Bolt projectile + R 1-shot execute) deployed**
+- Phase: **D-006 Completed & Verified (release 0.3.0)**
 - Approval: **APPROVED (D-001, 2026-12-15)** — owner verbatim: "yes push it, and the yes the plan is approved and can be built and please upload to github pages for my playtest"
-- Last updated: 2026-12-16 by DeepSeek V4.1 Flash High (QA Engineer — Final Wrap-Up & Deploy)
-- Milestone: **M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages**; revision **D-005 Complete** (Q Tide Bolt + R 1-shot execute)
+- Last updated: 2026-12-16 (D-006 wrap-up)
+- Milestone: **M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages**; revision **D-005 Complete**; **D-006 Completed & Verified** (Zero Cooldowns toggle + auto-attack Q cooldown 0.75s)
 - Live URL: **https://joshuajt13.github.io/RiftDodge/**
 - GitHub repo: `joshuajt13/RiftDodge` (public, `main`)
 - Verification: **GPT-6.3 Astra PASS on D-005** — typecheck exit 0, **34/34 Vitest tests**, build exit 0, `check-plan.py` exit 0
@@ -38,7 +38,7 @@ Live state for the next agent or the owner. Update after every meaningful step.
 
 ## Work in progress
 
-_None — D-005 complete and verified._
+- None.
 
 ## Completed and verified
 | Task | Verifier | Date | Evidence |
@@ -65,10 +65,11 @@ _None — D-005 complete and verified._
 | --- | --- | --- | --- | --- |
 | 0.1.0 | 2026-12-15 | M1/M2 playtest build — grounded arena, Vaelor Q/W/E/R, dummies, drills, League-style controls, 33 tests | GPT-6.3 Astra (PASS) | Live at https://joshuajt13.github.io/RiftDodge/ |
 | 0.2.0 | 2026-12-16 | D-005 — Q Tide Bolt instant linear skillshot, R Deep X Execute 1-shot, Riptide Echo rename, 34 tests | GPT-6.3 Astra (PASS) | Live at https://joshuajt13.github.io/RiftDodge/ |
+| 0.3.0 | 2026-12-16 | D-006 — Zero Cooldowns toggle (HUD + Settings, persisted), Q cooldown 0.75s auto-attack cadence, 36 tests | GPT-6.3 Astra (PASS, 36/36 Vitest) | Deploying to https://joshuajt13.github.io/RiftDodge/ |
 
 ## Decision and scope record
-- Decisions on record: D-001 Approved (2026-12-15; full M1/M2 build + GitHub Pages deploy per owner directive), D-002 Accepted (100% original visuals / zero-IP policy; Pyke mechanical inspiration only), D-003 Accepted (2026-12-15, under D-001; forked Vite + React + TypeScript + decoupled Canvas stack), D-004 Accepted (2026-12-15, under D-001; Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract; Q superseded by D-005), D-005 Approved (2026-12-16; Q Tide Bolt instant linear skillshot projectile + R Deep X Execute 1-shots any alive dummy in X hitbox regardless of HP).
-- Approved scope changes: 2026-12-15 — owner approved the RiftDodge plan and full build, authorized pushing, and requested GitHub Pages upload for playtest. 2026-12-16 — owner directed Q become an Ezreal-Q-style projectile and R 1-shot enemies, verbatim: "make it so that Q is a projectile like ezreal Q and R 1 shots as well" (D-005 Approved).
+- Decisions on record: D-001 Approved (2026-12-15; full M1/M2 build + GitHub Pages deploy per owner directive), D-002 Accepted (100% original visuals / zero-IP policy; Pyke mechanical inspiration only), D-003 Accepted (2026-12-15, under D-001; forked Vite + React + TypeScript + decoupled Canvas stack), D-004 Accepted (2026-12-15, under D-001; Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract; Q superseded by D-005), D-005 Approved (2026-12-16; Q Tide Bolt instant linear skillshot projectile + R Deep X Execute 1-shots any alive dummy in X hitbox regardless of HP), D-006 Approved (2026-12-16; Zero Cooldowns toggle on HUD/Settings + Q cooldown 0.75s auto-attack cadence; Completed & Verified).
+- Approved scope changes: 2026-12-15 — owner approved the RiftDodge plan and full build, authorized pushing, and requested GitHub Pages upload for playtest. 2026-12-16 — owner directed Q become an Ezreal-Q-style projectile and R 1-shot enemies, verbatim: "make it so that Q is a projectile like ezreal Q and R 1 shots as well" (D-005 Approved). 2026-12-16 — owner directed a zero-cooldown abilities toggle and auto-attack-like Q cooldown, verbatim: "put a toggle on for zero cooldowns on abilities and make the Q cooldown the same as like an auto attack cool down." (D-006 Approved, Completed & Verified).
 - Deferred: M3 champions/replay, accounts/backend/multiplayer.
 - Safeguards: no subdelegation, no external sends, no billing changes, no paid overages, no bypassing safeguards, no credential exposure; `docs/OWNER-REQUEST.md` preserved untouched going forward.
 

@@ -144,6 +144,7 @@ export function sanitizeSettings(raw: unknown): MouseSettings {
       DEFAULT_MOUSE_SETTINGS.sfxVolume,
     ),
     sfxMuted: readBoolean('sfxMuted', DEFAULT_MOUSE_SETTINGS.sfxMuted),
+    zeroCooldowns: readBoolean('zeroCooldowns', DEFAULT_MOUSE_SETTINGS.zeroCooldowns),
     keybinds,
   };
 }

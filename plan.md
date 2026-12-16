@@ -10,23 +10,23 @@ Build RiftDodge: an original browser-based grounded lane-combat and skillshot tr
 
 ## Current State
 
-- Phase: **Completed & Verified — D-005 kit revision deployed**
-- Milestone: M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages; revision **D-005 Complete**
-- Live URL: `https://joshuajt13.github.io/RiftDodge/`
-- Approval: **APPROVED (D-001, 2026-12-15)**; **D-005 Approved (2026-12-16)** — owner verbatim: "make it so that Q is a projectile like ezreal Q and R 1 shots as well"
-- Decisions: D-001 Approved (full build + GitHub Pages); D-002 zero-IP policy Accepted; D-003 forked stack Accepted; D-004 grounded movement + Q/W/E/R kit Accepted (Q superseded by D-005); D-005 Q Tide Bolt instant linear skillshot + R 1-shot execute Approved.
-- Verification: **GPT-6.3 Astra PASS on D-005** — typecheck exit 0, 34/34 Vitest tests, build exit 0, `check-plan.py` exit 0.
-- Deploy: D-005 build committed/pushed to `joshuajt13/RiftDodge` (`main`) and published to GitHub Pages.
+- Phase: **D-006 Completed & Verified (release 0.3.0)**
+- Milestone: M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages; D-005 Complete, **D-006 Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest)**
+- Live URL: `https://joshuajt13.github.io/RiftDodge/` (D-006 / 0.3.0 deploying)
+- Approval: **APPROVED (D-001, 2026-12-15)**; **D-005 Approved (2026-12-16)**; **D-006 Approved (2026-12-16)** — owner verbatim: "put a toggle on for zero cooldowns on abilities and make the Q cooldown the same as like an auto attack cool down."
+- Decisions: D-001 Approved (full build + GitHub Pages); D-002 zero-IP policy Accepted; D-003 forked stack Accepted; D-004 grounded movement + Q/W/E/R kit Accepted (Q superseded by D-005); D-005 Q Tide Bolt instant linear skillshot + R 1-shot execute Approved; D-006 Zero Cooldowns toggle (HUD all modes + Settings, persistent `zeroCooldowns`) + Q cooldown `Q_MAX_COOLDOWN = 0.75`s Approved.
+- Verification: D-005 verified by GPT-6.3 Astra PASS (typecheck exit 0, 34/34 Vitest, build exit 0, `check-plan.py` exit 0); D-006 verified by GPT-6.3 Astra PASS (typecheck/build/check-plan exit 0, 36/36 Vitest).
+- Deploy: D-005 build live on GitHub Pages; D-006 (0.3.0) pushed to main; GitHub Pages deploy in progress.
 - Blockers: none.
 
 ## Next Steps
 
-1. Owner plays the deployed D-005 build and reports feedback.
-2. Any further scope change requires a new `docs/DECISIONS.md` entry; refresh `plan.md` and run `python3 scripts/check-plan.py` before handoff/reset.
+1. Confirm 0.3.0 GitHub Pages deploy is live.
+2. Owner playtests deployed build and reports feedback; any further scope change requires a new `docs/DECISIONS.md` entry.
 
 ## Last Updated
 
 - Date: 2026-12-16
-- By: DeepSeek V4.1 Flash High (QA Engineer — Final Wrap-Up & Deploy)
-- Milestone: M1/M2 — D-005 Completed & Verified
-- Reason: Recorded D-005 as Completed & Verified (GPT-6.3 Astra PASS, 34/34 Vitest), cleared work in progress, committed and deployed to GitHub Pages.
+- By: Wrap-up worker
+- Milestone: M1/M2 — D-006 Completed & Verified
+- Reason: D-006 Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest); release 0.3.0 pushed.
