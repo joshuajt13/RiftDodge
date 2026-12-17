@@ -27,13 +27,13 @@ const BINDS: { key: keyof Keybinds; label: string }[] = [
 const h3: CSSProperties = {
   fontSize: 12,
   letterSpacing: '0.2em',
-  color: '#14b8a6',
+  color: '#2ef2b2',
   margin: '4px 0 10px',
 };
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div style={{ padding: '10px 0', borderBottom: '1px solid rgba(125,211,252,.08)' }}>
+    <div style={{ padding: '10px 0', borderBottom: '1px solid rgba(46,242,178,.10)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <span style={{ fontSize: 13 }}>{label}</span>
         {children}
@@ -57,7 +57,7 @@ function Toggle({ on, onClick, label, testId }: { on: boolean; onClick: () => vo
         borderRadius: 999,
         position: 'relative',
         flexShrink: 0,
-        background: on ? '#14b8a6' : 'rgba(148,163,184,.25)',
+        background: on ? '#10b981' : 'rgba(138,181,173,.25)',
         boxShadow: on ? 'var(--dt-glow-accent)' : undefined,
         transition: 'background .15s',
       }}
@@ -167,7 +167,7 @@ export function SettingsDrawer({ open, settings, onChange, onReset, onClose }: S
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'rgba(3,5,12,.6)',
+          background: 'rgba(2,9,10,.92)',
           opacity: open ? 1 : 0,
           transition: 'opacity .2s',
         }}
@@ -212,7 +212,7 @@ export function SettingsDrawer({ open, settings, onChange, onReset, onClose }: S
                     width: reticle,
                     height: reticle,
                     borderRadius: '50%',
-                    border: '2px solid #14b8a6',
+                    border: '2px solid #2ef2b2',
                     position: 'relative',
                     boxShadow: 'var(--dt-glow-accent)',
                   }}
@@ -284,7 +284,7 @@ export function SettingsDrawer({ open, settings, onChange, onReset, onClose }: S
                     borderRadius: 8,
                     fontSize: 12,
                     border: `1px solid ${active ? 'var(--dt-gold)' : 'var(--dt-border-strong)'}`,
-                    background: active ? 'rgba(251,191,36,.14)' : 'var(--dt-surface-2)',
+                    background: active ? 'rgba(232,185,84,.14)' : 'var(--dt-surface-2)',
                     color: active ? 'var(--dt-gold)' : 'var(--dt-text)',
                   }}
                 >
@@ -306,7 +306,7 @@ export function SettingsDrawer({ open, settings, onChange, onReset, onClose }: S
           <button
             data-testid="settings-done-btn"
             onClick={onClose}
-            style={{ flex: 1, padding: '10px', borderRadius: 10, background: '#14b8a6', color: '#03130f', fontWeight: 700 }}
+            style={{ flex: 1, padding: '10px', borderRadius: 10, background: 'linear-gradient(180deg, #2ef2b2, #10b981)', color: '#02110d', fontWeight: 700 }}
           >
             Done
           </button>

@@ -48,9 +48,9 @@ export function MainMenu(props: MainMenuProps) {
   const c = VAELOR_CHAMPION;
 
   const kit: { key: string; name: string; desc: string; color: string }[] = [
-    { key: formatKeybind(kb.skillQ), name: 'Tide Bolt', desc: 'Instant linear energy bolt; hits refund cooldowns', color: '#f5c86b' },
-    { key: formatKeybind(kb.skillW), name: 'Abyssal Surge', desc: '+40% decaying movespeed & phantom dive', color: '#14b8a6' },
-    { key: formatKeybind(kb.skillE), name: 'Riptide Echo', desc: 'Dash + delayed spectral echo stun', color: '#a78bfa' },
+    { key: formatKeybind(kb.skillQ), name: 'Tide Bolt', desc: 'Instant linear energy bolt; hits refund cooldowns', color: '#e8b954' },
+    { key: formatKeybind(kb.skillW), name: 'Abyssal Surge', desc: '+40% decaying movespeed & phantom dive', color: '#2ef2b2' },
+    { key: formatKeybind(kb.skillE), name: 'Riptide Echo', desc: 'Dash + delayed spectral echo stun', color: '#10b981' },
     { key: formatKeybind(kb.skillR), name: 'Deep X Execute', desc: 'X-shaped 1-shot execute + blink + reset window', color: '#f43f5e' },
   ];
 
@@ -79,7 +79,7 @@ export function MainMenu(props: MainMenuProps) {
         padding: '16px 28px 12px',
         overflow: 'auto',
         background:
-          'radial-gradient(900px 500px at 50% 0%, rgba(20,184,166,.12), transparent 70%), radial-gradient(700px 400px at 90% 100%, rgba(244,63,94,.07), transparent 70%), rgba(3,5,12,.9)',
+          'radial-gradient(900px 500px at 50% 0%, rgba(46,242,178,.12), transparent 70%), radial-gradient(700px 400px at 90% 100%, rgba(16,185,129,.10), transparent 70%), radial-gradient(600px 400px at 0% 100%, rgba(232,185,84,.05), transparent 70%), rgba(2,9,10,.92)',
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -92,17 +92,22 @@ export function MainMenu(props: MainMenuProps) {
               display: 'grid',
               placeItems: 'center',
               clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)',
-              background: 'linear-gradient(160deg, #14b8a6, #0f3d47)',
-              color: '#f5c86b',
+              background: 'linear-gradient(160deg, #10b981, #063b36)',
+              color: '#e8b954',
               fontWeight: 700,
               fontSize: 16,
             }}
           >
             RD
           </div>
-          <h1 className="dt-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.16em' }}>
-            RIFT<span style={{ color: '#14b8a6' }}>DODGE</span>
-          </h1>
+          <div>
+            <h1 className="dt-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.16em' }}>
+              RIFT<span style={{ color: '#2ef2b2' }}>DODGE</span>
+            </h1>
+            <div className="dt-mono" style={{ fontSize: 10, letterSpacing: '0.18em', color: 'var(--dt-text-muted)' }}>
+              Drowned Bay Harbor · Spectral Sea Arena
+            </div>
+          </div>
         </div>
         <button
           data-testid="menu-settings-btn"
@@ -135,7 +140,7 @@ export function MainMenu(props: MainMenuProps) {
               borderRadius: 12,
               overflow: 'hidden',
               flexShrink: 0,
-              background: `radial-gradient(circle at 50% 70%, ${c.primaryColor}33, transparent 70%), #07101a`,
+              background: `radial-gradient(circle at 50% 70%, ${c.primaryColor}33, transparent 70%), radial-gradient(circle at 50% 15%, rgba(46, 242, 178, 0.12), transparent 60%), #031213`,
             }}
           >
             <ChampionPreviewCanvas width={220} height={200} />
@@ -176,7 +181,7 @@ export function MainMenu(props: MainMenuProps) {
                     alignItems: 'center',
                     padding: '8px 10px',
                     borderRadius: 10,
-                    background: 'rgba(12,18,34,.8)',
+                    background: 'rgba(7,22,23,.90)',
                     border: `1px solid ${k.color}44`,
                   }}
                 >
@@ -250,8 +255,8 @@ export function MainMenu(props: MainMenuProps) {
                     fontSize: 11,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    background: 'rgba(245,200,107,.12)',
-                    color: '#f5c86b',
+                    background: 'rgba(232,185,84,.12)',
+                    color: '#e8b954',
                   }}
                 >
                   BEST {best.toLocaleString()}
@@ -281,7 +286,7 @@ export function MainMenu(props: MainMenuProps) {
                   fontWeight: 700,
                   border: `1px solid ${active ? d.accentColor : 'var(--dt-border)'}`,
                   color: active ? d.accentColor : 'var(--dt-text-muted)',
-                  background: active ? `${d.accentColor}1c` : 'rgba(12,18,34,.8)',
+                  background: active ? `${d.accentColor}1c` : 'rgba(7,22,23,.90)',
                   boxShadow: active ? `0 0 16px ${d.accentColor}44` : undefined,
                 }}
               >
@@ -304,12 +309,12 @@ export function MainMenu(props: MainMenuProps) {
             fontSize: 22,
             fontWeight: 700,
             letterSpacing: '0.14em',
-            color: '#03130f',
-            background: 'linear-gradient(180deg, #5eead4, #14b8a6)',
+            color: '#02110d',
+            background: 'linear-gradient(180deg, #2ef2b2, #10b981)',
             animation: 'dt-pulse-glow 2.2s ease-in-out infinite',
           }}
         >
-          <Play size={20} fill="currentColor" /> ENTER RIFT
+          <Play size={20} fill="currentColor" /> ENTER HARBOR
         </button>
       </section>
 

@@ -11,6 +11,7 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-004 | Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract | 2026-12-15 | Accepted (2026-12-15, under D-001); Q superseded by D-005 |
 | D-005 | Q instant linear skillshot bolt (Ezreal-Q style) & R 1-shot execute | 2026-12-16 | Approved (2026-12-16) — owner directive |
 | D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.3.0 |
+| D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.4.0 |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -98,11 +99,25 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: Engine cooldown constants/logic, settings persistence, HUD and Settings UI, and headless tests must support `Q_MAX_COOLDOWN = 0.75`s and the `zeroCooldowns` toggle across all modes; independent verification required before handoff. D-004/D-005 Q projectile behavior and 1.0s W/E/R refund on Q hit remain in force.
 - Evidence: Owner directive verbatim above (2026-12-16); `docs/HANDOFF.md`; `plan.md`.
 
+## D-007 — Full Drowned Bay-Harbor & Spectral Sea-Green Visual/Character Overhaul (100% Original)
+- Date: 2026-12-16
+- Status: **Approved (2026-12-16) — Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.4.0**
+- Decider: owner
+- Context: After playtesting the M1/M2 build, the owner asked for the character and game to be fully re-themed around a deep-sea, drowned bay-harbor, spectral sea-green aesthetic (similar greens, bay harbor, sea/ocean themes), while the project's D-002 zero-IP policy forbids copying any League of Legends, Pyke, Riot Games, or Bilgewater assets, names, or trade dress.
+- Decision: Owner directive, verbatim: > "can we update the character and game to be fullly pyke themed. similar greens, bay harbor, sea themed, ocean stuff like that"
+  - Deliver a full **drowned bay-harbor & spectral sea-green aesthetic overhaul** across champion, arena, VFX, UI, and audio: spectral sea-green and harbor-brass palette, drowned harbor/wharf and tidal-ocean environment dressing, and sea-themed original presentation.
+  - **Explicit D-002 compliance:** 100% original procedural art, original champion name **Vaelor — Abyssal Harpooner**, and original ability names (`Tide Bolt`, `Abyssal Surge`, `Phantom Undertow`, `Deep X Execute`). Zero copied or homage League of Legends / Pyke / Riot Games / Bilgewater assets, names, icons, fonts, animations, or audio. "Pyke themed" is interpreted strictly as the spectral sea-green / drowned-harbor mood, never as copied IP.
+  - **Palette contract (`src/types/game.ts`):** `VAELOR_CHAMPION` colors updated to `primaryColor: #10b981`, `secondaryColor: #063b33`, `accentColor: #e8b954`, `executeColor: #f43f5e`; `GAME_MODES` accent colors updated to harmonious sea-harbor tones (`#2ef2b2`, `#e8b954`, `#f43f5e`, `#34d399`). All type definitions, constants, mode IDs, and keybinds remain unchanged.
+- Alternatives: Copying Pyke/Bilgewater visual identity or names (rejected — violates D-002 zero-IP policy and legal/owner constraint). Partial recolor only (rejected — owner asked for the character and game to be fully themed, including harbor/sea environment dressing).
+- Consequences: Renderer (champion, grounded harbor/tidal arena, VFX), UI/HUD palette, and any audio cues should move to the sea-green/harbor-brass D-007 palette; engine behavior, modes, keybinds, and existing tests must stay intact. Independent verification is required before handoff.
+- Evidence: Owner directive verbatim above (2026-12-16); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
 | D-001 | Does the owner approve the RiftDodge M0 plan and M1 scope? | Resolved 2026-12-15 — **Approved** (full build + GitHub Pages) | Owner |
 | D-004 tuning | Confirm starting constants (W +40% decay, E ~0.85s, R ~0.4s, R reset window, ~355 MS baseline) | Approved under D-001 as tunable starting values | Owner |
 | D-005 | Q projectile (Ezreal-Q style) & R 1-shot execute | Resolved — **Approved** (2026-12-16); implemented & verified (GPT-6.3 Astra PASS, 34/34 Vitest) | Owner |
-| D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | Resolved — **Approved**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.3.0) | Owner |
+| D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | Resolved — **Approved**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.3.0) |
+| D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | Resolved — **Approved (2026-12-16)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.4.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

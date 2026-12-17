@@ -51,9 +51,9 @@ export const VAELOR_CHAMPION: ChampionDef = {
   name: 'Vaelor',
   title: 'Abyssal Harpooner',
   archetype: 'Hook Assassin',
-  primaryColor: '#14b8a6',
-  secondaryColor: '#0f3d47',
-  accentColor: '#f5c86b',
+  primaryColor: '#10b981',
+  secondaryColor: '#063b33',
+  accentColor: '#e8b954',
   executeColor: '#f43f5e',
   baseSpeed: TIER1_BOOTS_SPEED,
   hitboxRadius: 15,
@@ -86,7 +86,7 @@ export const GAME_MODES: GameModeDef[] = [
       'Dodge incoming skillshots, land Tide Bolts, and chain Deep X 1-shot executes.',
     hasIncomingShots: true,
     isSandbox: false,
-    accentColor: '#14b8a6',
+    accentColor: '#2ef2b2',
   },
   {
     id: 'hook-drill',
@@ -96,7 +96,7 @@ export const GAME_MODES: GameModeDef[] = [
       'No incoming fire — pure Tide Bolt aim, cooldown refund, and Riptide Echo stun practice on strafing dummies.',
     hasIncomingShots: false,
     isSandbox: false,
-    accentColor: '#f5c86b',
+    accentColor: '#e8b954',
   },
   {
     id: 'combo-chain',
@@ -116,7 +116,7 @@ export const GAME_MODES: GameModeDef[] = [
       'A sandbox arena with toggled incoming shots, free cooldown resets, and static dummies for testing every tool.',
     hasIncomingShots: false,
     isSandbox: true,
-    accentColor: '#94a3b8',
+    accentColor: '#34d399',
   },
 ];
 

@@ -53,7 +53,7 @@ export function GameOverModal({
   return (
     <div
       className="dt-fade-in"
-      style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(3,5,12,.76)', zIndex: 30 }}
+      style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(2,9,10,.92)', zIndex: 30 }}
     >
       <div
         data-testid="gameover-modal"
@@ -98,8 +98,8 @@ export function GameOverModal({
                 fontWeight: 700,
                 letterSpacing: '0.14em',
                 color: '#1a1100',
-                background: 'linear-gradient(90deg, #f5c86b, #fde68a)',
-                boxShadow: '0 0 20px rgba(245,200,107,.6)',
+                background: 'linear-gradient(90deg, #e8b954, #f3d78a)',
+                boxShadow: '0 0 20px rgba(232,185,84,.6)',
               }}
             >
               NEW HIGH SCORE
@@ -115,7 +115,7 @@ export function GameOverModal({
           {stats.map(([k, v]) => (
             <div
               key={k}
-              style={{ padding: '10px 8px', borderRadius: 10, background: 'rgba(12,18,34,.8)', border: '1px solid var(--dt-border)', textAlign: 'center' }}
+              style={{ padding: '10px 8px', borderRadius: 10, background: 'rgba(7,22,23,.90)', border: '1px solid var(--dt-border)', textAlign: 'center' }}
             >
               <div className="dt-mono" style={{ fontSize: 17, fontWeight: 700 }}>
                 {v}
@@ -135,8 +135,8 @@ export function GameOverModal({
               flex: 1.4,
               fontSize: 16,
               fontWeight: 700,
-              color: '#03130f',
-              background: 'linear-gradient(180deg, #5eead4, #14b8a6)',
+              color: '#02110d',
+              background: 'linear-gradient(180deg, #2ef2b2, #10b981)',
               border: 'none',
               animation: 'dt-pulse-glow 2.2s ease-in-out infinite',
             }}

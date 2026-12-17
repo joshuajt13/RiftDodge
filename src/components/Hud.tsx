@@ -16,12 +16,12 @@ export interface HudProps {
   onToggleZeroCooldowns: () => void;
 }
 
-const TEAL = '#14b8a6';
-const GOLD = '#f5c86b';
+const TEAL = '#2ef2b2';
+const GOLD = '#e8b954';
 const CRIMSON = '#f43f5e';
 
 const glass: CSSProperties = {
-  background: 'rgba(6,9,19,.72)',
+  background: 'rgba(4,14,15,.82)',
   border: '1px solid var(--dt-border)',
   borderRadius: 12,
   backdropFilter: 'blur(10px)',
@@ -102,7 +102,7 @@ function Slot({ testId, keyLabel, name, cd, maxCd, color, bar, barColor, lit, ca
         height: 62,
         borderRadius: 12,
         overflow: 'hidden',
-        background: lit ? `${color}22` : 'rgba(12,18,34,.88)',
+        background: lit ? `${color}22` : 'rgba(7,22,23,.90)',
         border: `1px solid ${glow ? color : 'var(--dt-border)'}`,
         boxShadow: glow ? `0 0 ${lit ? 24 : 14}px ${color}88, inset 0 0 12px ${color}22` : undefined,
         display: 'flex',
@@ -113,7 +113,7 @@ function Slot({ testId, keyLabel, name, cd, maxCd, color, bar, barColor, lit, ca
       }}
     >
       {onCd && !lit && (
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${frac * 100}%`, background: 'rgba(148,163,184,.22)' }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${frac * 100}%`, background: 'rgba(138,181,173,.22)' }} />
       )}
       <span className="dt-display" style={{ fontSize: 22, fontWeight: 700, color: glow ? color : 'var(--dt-text-dim)', zIndex: 1, lineHeight: 1 }}>
         {keyLabel}
@@ -235,7 +235,7 @@ export function Hud({
 
       {/* Top-center */}
       <div style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-        <div className="dt-mono" data-testid="hud-score" style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, textShadow: '0 0 18px rgba(20,184,166,.5)' }}>
+        <div className="dt-mono" data-testid="hud-score" style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, textShadow: '0 0 18px rgba(46,242,178,.5)' }}>
           {Math.floor(stats.score).toLocaleString()}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -315,7 +315,7 @@ export function Hud({
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              background: stopLit ? `${GOLD}44` : 'rgba(12,18,34,.88)',
+              background: stopLit ? `${GOLD}44` : 'rgba(7,22,23,.90)',
               border: `1px solid ${stopLit ? GOLD : 'var(--dt-border)'}`,
               boxShadow: stopLit ? `0 0 24px ${GOLD}cc, inset 0 0 14px ${GOLD}66` : undefined,
               color: stopLit ? '#ffe08a' : 'var(--dt-text-dim)',
@@ -350,7 +350,7 @@ export function Hud({
             bar={surging ? (player.wDuration > 0 ? player.wActiveTimer / player.wDuration : 0) : undefined}
             caption={surging ? `${player.wActiveTimer.toFixed(1)}s` : undefined}
           />
-          <Slot testId="ability-e" keyLabel={formatKeybind(kb.skillE)} name="Dash" cd={player.eCooldown} maxCd={player.eMaxCooldown} color="#a78bfa" />
+          <Slot testId="ability-e" keyLabel={formatKeybind(kb.skillE)} name="Dash" cd={player.eCooldown} maxCd={player.eMaxCooldown} color="#10b981" />
           <Slot
             testId="ability-r"
             keyLabel={formatKeybind(kb.skillR)}
@@ -363,7 +363,7 @@ export function Hud({
             barColor={GOLD}
             caption={rReset ? `${player.rResetTimer.toFixed(1)}s` : undefined}
           />
-          <Slot testId="ability-f" keyLabel={formatKeybind(kb.blink)} name="Blink" cd={player.blinkCooldown} maxCd={player.blinkMaxCooldown} color="#38bdf8" />
+          <Slot testId="ability-f" keyLabel={formatKeybind(kb.blink)} name="Blink" cd={player.blinkCooldown} maxCd={player.blinkMaxCooldown} color="#2ef2b2" />
         </div>
         <div className="dt-mono" style={{ display: 'flex', gap: 8, fontSize: 10 }}>
           <span
@@ -387,13 +387,13 @@ export function Hud({
         <div
           data-testid="pause-overlay"
           className="dt-fade-in"
-          style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(3,5,12,.6)', pointerEvents: 'auto' }}
+          style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(2,9,10,.92)', pointerEvents: 'auto' }}
         >
           <div className="dt-panel dt-pop-in" style={{ width: 320, padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h2 className="dt-display" style={{ fontSize: 26, textAlign: 'center', letterSpacing: '0.2em', marginBottom: 6 }}>
               Paused
             </h2>
-            <button data-testid="pause-resume-btn" onClick={onTogglePause} style={{ ...menuBtn, background: TEAL, color: '#03130f', borderColor: 'transparent' }}>
+            <button data-testid="pause-resume-btn" onClick={onTogglePause} style={{ ...menuBtn, background: TEAL, color: '#02110d', borderColor: 'transparent' }}>
               Resume
             </button>
             <button data-testid="pause-settings-btn" onClick={onOpenSettings} style={menuBtn}>

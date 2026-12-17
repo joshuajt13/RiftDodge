@@ -3,13 +3,13 @@
 Live state for the next agent or the owner. Update after every meaningful step.
 
 ## Current state
-- Phase: **D-006 Completed & Verified (release 0.3.0)**
+- Phase: **D-007 Completed & Verified (release 0.4.0)** — full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original), GPT-6.3 Astra PASS (36/36 Vitest)
 - Approval: **APPROVED (D-001, 2026-12-15)** — owner verbatim: "yes push it, and the yes the plan is approved and can be built and please upload to github pages for my playtest"
-- Last updated: 2026-12-16 (D-006 wrap-up)
-- Milestone: **M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages**; revision **D-005 Complete**; **D-006 Completed & Verified** (Zero Cooldowns toggle + auto-attack Q cooldown 0.75s)
+- Last updated: 2026-12-16 (D-007 wrap-up & deploy)
+- Milestone: **M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages**; revision **D-005 Complete**; **D-006 Completed & Verified**; **D-007 Completed & Verified** (drowned bay-harbor & spectral sea-green ocean overhaul, release 0.4.0)
 - Live URL: **https://joshuajt13.github.io/RiftDodge/**
 - GitHub repo: `joshuajt13/RiftDodge` (public, `main`)
-- Verification: **GPT-6.3 Astra PASS on D-005** — typecheck exit 0, **34/34 Vitest tests**, build exit 0, `check-plan.py` exit 0
+- Verification: **GPT-6.3 Astra PASS on D-007** — typecheck exit 0, **36/36 Vitest tests**, build exit 0, `check-plan.py` exit 0, zero-IP source audit PASS
 - Deploy: `.github/workflows/deploy-pages.yml` (inherited from DodgeTrainer fork) → GitHub Pages workflow build type; `vite.config.ts` `base: './'`
 - Done and verified: M1/M2 playtest build implemented across grounded arena, walking Vaelor + Q/W/E/R kit, execute-threshold dummies, training drills, League-style controls/settings, pure-TS engine + headless tests; D-005 reworked Q to instant linear skillshot `Tide Bolt` (no charge/pull, stops on first enemy hit, refunds 1.0s active cooldowns on hit) and R `Deep X Execute` to 1-shot any alive dummy in the X hitbox regardless of HP (retains telegraph, blink-to-center, recast reset window); verified by GPT-6.3 Astra PASS (34/34 Vitest); committed and published to GitHub Pages
 - Fork path: `/Users/joshtamayo/Documents/RiftDodge`
@@ -46,6 +46,8 @@ Live state for the next agent or the owner. Update after every meaningful step.
 | T-001 M0 Fork & Plan Tailoring | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-15 | Fork, git init, Paseo registration, tailored docs, approval sync, `check-plan.py` exit 0 |
 | M1/M2 Full Playtest Build + GitHub Pages | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-15 | **PASS** — typecheck exit 0, 33/33 Vitest tests, build exit 0, 0 console/page/404/external errors in headless Chrome, all Q/W/E/R/S/RMB/Settings/Escape checks verified; committed and pushed to `joshuajt13/RiftDodge`; Pages workflow deployed |
 | D-005 — Q Tide Bolt instant linear skillshot + R Deep X Execute 1-shot | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-16 | **PASS** — typecheck exit 0, 34/34 Vitest tests, build exit 0, `check-plan.py` exit 0; committed/pushed to `main` and deployed to GitHub Pages |
+| D-006 — Zero Cooldowns toggle + auto-attack Q cooldown (0.75s) | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-16 | **PASS** — typecheck/build/check-plan exit 0, 36/36 Vitest tests; release 0.3.0 |
+| D-007 — Full drowned bay-harbor & spectral sea-green ocean overhaul (100% original) | GPT-6.3 Astra (`specialist-engineer`) | 2026-12-16 | **PASS** — typecheck exit 0, 36/36 Vitest tests, build exit 0, `check-plan.py` exit 0, zero-IP source audit PASS; release 0.4.0 |
 
 ## Blockers
 | # | Blocker | Impact | Who unblocks | Age |
@@ -65,15 +67,17 @@ Live state for the next agent or the owner. Update after every meaningful step.
 | --- | --- | --- | --- | --- |
 | 0.1.0 | 2026-12-15 | M1/M2 playtest build — grounded arena, Vaelor Q/W/E/R, dummies, drills, League-style controls, 33 tests | GPT-6.3 Astra (PASS) | Live at https://joshuajt13.github.io/RiftDodge/ |
 | 0.2.0 | 2026-12-16 | D-005 — Q Tide Bolt instant linear skillshot, R Deep X Execute 1-shot, Riptide Echo rename, 34 tests | GPT-6.3 Astra (PASS) | Live at https://joshuajt13.github.io/RiftDodge/ |
-| 0.3.0 | 2026-12-16 | D-006 — Zero Cooldowns toggle (HUD + Settings, persisted), Q cooldown 0.75s auto-attack cadence, 36 tests | GPT-6.3 Astra (PASS, 36/36 Vitest) | Deploying to https://joshuajt13.github.io/RiftDodge/ |
+| 0.3.0 | 2026-12-16 | D-006 — Zero Cooldowns toggle (HUD + Settings, persisted), Q cooldown 0.75s auto-attack cadence, 36 tests | GPT-6.3 Astra (PASS, 36/36 Vitest) | Live at https://joshuajt13.github.io/RiftDodge/ |
+| 0.4.0 | 2026-12-16 | D-007 — Full drowned bay-harbor & spectral sea-green ocean visual/character overhaul (100% original, zero-IP), sea-harbor palette, 36 tests | GPT-6.3 Astra (PASS, 36/36 Vitest, zero-IP audit PASS) | Deploying to https://joshuajt13.github.io/RiftDodge/ |
 
 ## Decision and scope record
-- Decisions on record: D-001 Approved (2026-12-15; full M1/M2 build + GitHub Pages deploy per owner directive), D-002 Accepted (100% original visuals / zero-IP policy; Pyke mechanical inspiration only), D-003 Accepted (2026-12-15, under D-001; forked Vite + React + TypeScript + decoupled Canvas stack), D-004 Accepted (2026-12-15, under D-001; Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract; Q superseded by D-005), D-005 Approved (2026-12-16; Q Tide Bolt instant linear skillshot projectile + R Deep X Execute 1-shots any alive dummy in X hitbox regardless of HP), D-006 Approved (2026-12-16; Zero Cooldowns toggle on HUD/Settings + Q cooldown 0.75s auto-attack cadence; Completed & Verified).
-- Approved scope changes: 2026-12-15 — owner approved the RiftDodge plan and full build, authorized pushing, and requested GitHub Pages upload for playtest. 2026-12-16 — owner directed Q become an Ezreal-Q-style projectile and R 1-shot enemies, verbatim: "make it so that Q is a projectile like ezreal Q and R 1 shots as well" (D-005 Approved). 2026-12-16 — owner directed a zero-cooldown abilities toggle and auto-attack-like Q cooldown, verbatim: "put a toggle on for zero cooldowns on abilities and make the Q cooldown the same as like an auto attack cool down." (D-006 Approved, Completed & Verified).
+- Decisions on record: D-001 Approved (2026-12-15; full M1/M2 build + GitHub Pages deploy per owner directive), D-002 Accepted (100% original visuals / zero-IP policy; Pyke mechanical inspiration only), D-003 Accepted (2026-12-15, under D-001; forked Vite + React + TypeScript + decoupled Canvas stack), D-004 Accepted (2026-12-15, under D-001; Tier-1-boots ~355 MS + grounded walking + low-key click indicator + Q/W/E/R kit contract; Q superseded by D-005), D-005 Approved (2026-12-16; Q Tide Bolt instant linear skillshot projectile + R Deep X Execute 1-shots any alive dummy in X hitbox regardless of HP), D-006 Approved (2026-12-16; Zero Cooldowns toggle on HUD/Settings + Q cooldown 0.75s auto-attack cadence; Completed & Verified), D-007 Approved (2026-12-16; full drowned bay-harbor & spectral sea-green visual/character overhaul, 100% original per D-002; Completed & Verified — GPT-6.3 Astra PASS, 36/36 Vitest, release 0.4.0).
+- Approved scope changes: 2026-12-16 — owner directed a full drowned bay-harbor / spectral sea-green visual & character overhaul (D-007 Approved, in progress), verbatim: "can we update the character and game to be fullly pyke themed. similar greens, bay harbor, sea themed, ocean stuff like that" — delivered 100% original per D-002. 2026-12-15 — owner approved the RiftDodge plan and full build, authorized pushing, and requested GitHub Pages upload for playtest. 2026-12-16 — owner directed Q become an Ezreal-Q-style projectile and R 1-shot enemies, verbatim: "make it so that Q is a projectile like ezreal Q and R 1 shots as well" (D-005 Approved). 2026-12-16 — owner directed a zero-cooldown abilities toggle and auto-attack-like Q cooldown, verbatim: "put a toggle on for zero cooldowns on abilities and make the Q cooldown the same as like an auto attack cool down." (D-006 Approved, Completed & Verified).
 - Deferred: M3 champions/replay, accounts/backend/multiplayer.
 - Safeguards: no subdelegation, no external sends, no billing changes, no paid overages, no bypassing safeguards, no credential exposure; `docs/OWNER-REQUEST.md` preserved untouched going forward.
 
 ## Next action
-- **Owner:** playtest the deployed D-005 build at https://joshuajt13.github.io/RiftDodge/ and report feedback.
+- **Owner:** playtest the deployed D-007 (0.4.0) build at https://joshuajt13.github.io/RiftDodge/ and report feedback.
+- **Gemini 4 Neon (manager):** coordinate any follow-up owner feedback; M3 backlog: additional original champions, replay, polish.
 - **Gemini 4 Neon (manager):** coordinate any follow-up owner feedback; M3 backlog: additional original champions, replay, polish.
 - **Any agent:** any further scope change requires a new `docs/DECISIONS.md` entry; refresh `plan.md` and run `python3 scripts/check-plan.py` before future handoffs/resets.
