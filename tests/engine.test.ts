@@ -4,6 +4,7 @@ import {
   createGameState,
   drainEvents,
   pointInExecuteX,
+  spawnBolt,
   spawnDummy,
   stepSimulation,
 } from '../src/engine';
@@ -668,5 +669,122 @@ describe('F Blink & C Practice Cooldown Reset', () => {
     expect(stateA.projectiles.length).toBe(stateB.projectiles.length);
     expect(stateA.projectiles.length).toBeGreaterThan(0);
     expect(stateA).toEqual(stateB);
+  });
+});
+
+
+/* ========================================================================== *
+ * D-009 — Enemy aggro chase, contact pressure & fireballs
+ * ========================================================================== */
+
+describe('D-009 enemy aggro chase, contact pressure & fireballs', () => {
+  it('chases the player within 680px when moving, while stationary dummies stay at homePos', () => {
+    const state = makePractice(61);
+    const playerPos = { ...state.player.pos };
+
+    // Moving dummy 400px away (inside DUMMY_DETECT_RANGE = 680).
+    const moving = spawnDummy(state, {
+      pos: { x: playerPos.x + 400, y: playerPos.y },
+      hp: 900,
+      strafeSpeed: 0.8,
+    });
+    // Stationary dummy also 400px away (outside the moving dummy's lane).
+    const stationary = spawnDummy(state, {
+      pos: { x: playerPos.x, y: playerPos.y + 400 },
+      hp: 900,
+      strafeSpeed: 0,
+    });
+
+    const movingStartDist = Math.hypot(
+      moving.pos.x - playerPos.x,
+      moving.pos.y - playerPos.y,
+    );
+    expect(movingStartDist).toBeCloseTo(400, 1);
+    const stationaryHome = { ...stationary.homePos };
+
+    stepSimulation(state, 0.5);
+
+    const movingEndDist = Math.hypot(
+      moving.pos.x - playerPos.x,
+      moving.pos.y - playerPos.y,
+    );
+    expect(movingEndDist).toBeLessThan(movingStartDist - 20);
+
+    expect(stationary.pos).toEqual(stationaryHome);
+    expect(stationary.pos).toEqual({ x: playerPos.x, y: playerPos.y + 400 });
+  });
+
+  it('deals 1 contact hit and knocks a moving dummy away when incoming is enabled', () => {
+    const state = makePractice(62);
+    state.incomingEnabled = true;
+    state.spawnTimer = 1e9;
+    drainEvents(state);
+
+    const playerPos = { ...state.player.pos };
+    // Place the moving dummy overlapping the player (within 26 + 15 = 41px).
+    const dummy = spawnDummy(state, {
+      pos: { x: playerPos.x + 35, y: playerPos.y },
+      hp: 900,
+      strafeSpeed: 0.8,
+    });
+    const startDist = Math.hypot(dummy.pos.x - playerPos.x, dummy.pos.y - playerPos.y);
+    expect(startDist).toBeLessThan(dummy.radius + state.player.radius);
+
+    stepSimulation(state, TICK_DT);
+
+    expect(state.player.hp).toBe(state.player.maxHp - 1);
+    expect(state.stats.hitsTaken).toBe(1);
+    const events = drainEvents(state);
+    expect(events.some((e) => e.type === 'player_hit')).toBe(true);
+
+    // Contact knocks the dummy ~90px away from the player.
+    const endDist = Math.hypot(dummy.pos.x - playerPos.x, dummy.pos.y - playerPos.y);
+    expect(endDist).toBeGreaterThan(startDist + 60);
+    expect(dummy.pos.x).toBeGreaterThan(playerPos.x + 90);
+    expect(dummy.pos.y).toBeCloseTo(playerPos.y, 1);
+  });
+
+  it('returns to patrol smoothly without teleporting after losing aggro', () => {
+    const state = makePractice(64);
+    state.incomingEnabled = true;
+    state.spawnTimer = 1e9;
+    const playerPos = { ...state.player.pos };
+
+    const dummy = spawnDummy(state, {
+      pos: { x: playerPos.x + 300, y: playerPos.y },
+      hp: 900,
+      strafeSpeed: 0.8,
+    });
+    const home = { ...dummy.homePos };
+
+    // Chase toward the player, moving well away from homePos.
+    stepSimulation(state, 1.0);
+    const chasedDist = Math.hypot(dummy.pos.x - home.x, dummy.pos.y - home.y);
+    expect(chasedDist).toBeGreaterThan(50);
+
+    // Yank the player beyond DUMMY_DETECT_RANGE (680px) to drop aggro.
+    state.player.pos.x = dummy.pos.x - 700;
+    state.player.pos.y = dummy.pos.y;
+
+    const before = { ...dummy.pos };
+    stepSimulation(state, TICK_DT);
+    const displacement = Math.hypot(dummy.pos.x - before.x, dummy.pos.y - before.y);
+
+    // One tick of bounded patrol movement — never a snap back to homePos.
+    expect(displacement).toBeLessThan(10);
+  });
+
+  it('spawnBolt spawns a bigger, slower, fiery orange-red fireball', () => {
+    const state = makePractice(63);
+    expect(state.difficulty).toBe('standard');
+    expect(state.difficultyScale).toBe(1);
+
+    const bolt = spawnBolt(state);
+    expect(bolt.kind).toBe('bolt');
+    expect(bolt.radius).toBe(19);
+    expect(bolt.width).toBe(38);
+    expect(bolt.color).toBe('#ff5a1f');
+    expect(bolt.speed).toBeGreaterThanOrEqual(250);
+    expect(bolt.speed).toBeLessThanOrEqual(350);
   });
 });

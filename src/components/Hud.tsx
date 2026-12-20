@@ -44,7 +44,7 @@ function IconBtn({ onClick, label, testId, children }: { onClick: () => void; la
       title={label}
       onClick={onClick}
       className="pointer-events-auto"
-      style={{ pointerEvents: 'auto', ...glass, width: 36, height: 36, display: 'grid', placeItems: 'center', color: 'var(--dt-text)' }}
+      style={{ pointerEvents: 'auto', ...glass, width: 28, height: 28, borderRadius: 8, display: 'grid', placeItems: 'center', color: 'var(--dt-text)' }}
     >
       {children}
     </button>
@@ -61,8 +61,8 @@ function Pill({ children, onClick, testId, active }: { children: ReactNode; onCl
         pointerEvents: 'auto',
         ...glass,
         borderRadius: 999,
-        padding: '3px 12px',
-        fontSize: 11,
+        padding: '2px 8px',
+        fontSize: 10,
         color: active ? TEAL : 'var(--dt-text-muted)',
         borderColor: active ? `${TEAL}88` : undefined,
       }}
@@ -98,9 +98,9 @@ function Slot({ testId, keyLabel, name, cd, maxCd, color, bar, barColor, lit, ca
       data-lit={!!lit}
       style={{
         position: 'relative',
-        width: 62,
-        height: 62,
-        borderRadius: 12,
+        width: 44,
+        height: 44,
+        borderRadius: 9,
         overflow: 'hidden',
         background: lit ? `${color}22` : 'rgba(7,22,23,.90)',
         border: `1px solid ${glow ? color : 'var(--dt-border)'}`,
@@ -115,10 +115,10 @@ function Slot({ testId, keyLabel, name, cd, maxCd, color, bar, barColor, lit, ca
       {onCd && !lit && (
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${frac * 100}%`, background: 'rgba(138,181,173,.22)' }} />
       )}
-      <span className="dt-display" style={{ fontSize: 22, fontWeight: 700, color: glow ? color : 'var(--dt-text-dim)', zIndex: 1, lineHeight: 1 }}>
+      <span className="dt-display" style={{ fontSize: 16, fontWeight: 700, color: glow ? color : 'var(--dt-text-dim)', zIndex: 1, lineHeight: 1 }}>
         {keyLabel}
       </span>
-      <span className="dt-mono" style={{ fontSize: 9, zIndex: 1, color: onCd && !lit ? 'var(--dt-text)' : 'var(--dt-text-muted)' }}>
+      <span className="dt-mono" style={{ fontSize: 8, zIndex: 1, color: onCd && !lit ? 'var(--dt-text)' : 'var(--dt-text-muted)' }}>
         {caption ?? (onCd ? cd.toFixed(1) : name)}
       </span>
       {bar !== undefined && (
@@ -141,8 +141,8 @@ function Slot({ testId, keyLabel, name, cd, maxCd, color, bar, barColor, lit, ca
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.1 }}>
-      <span style={{ fontSize: 9, letterSpacing: '0.14em', color: 'var(--dt-text-dim)' }}>{k}</span>
-      <span className="dt-mono" style={{ fontSize: 13, color: 'var(--dt-text)' }}>
+      <span style={{ fontSize: 8, letterSpacing: '0.14em', color: 'var(--dt-text-dim)' }}>{k}</span>
+      <span className="dt-mono" style={{ fontSize: 11, color: 'var(--dt-text)' }}>
         {v}
       </span>
     </span>
@@ -189,34 +189,34 @@ export function Hud({
   const pips = [];
   for (let i = 0; i < player.maxHp; i++) {
     const full = i < player.hp;
-    pips.push(<Heart key={i} size={16} fill={full ? CRIMSON : 'none'} color={full ? CRIMSON : 'var(--dt-text-dim)'} />);
+    pips.push(<Heart key={i} size={12} fill={full ? CRIMSON : 'none'} color={full ? CRIMSON : 'var(--dt-text-dim)'} />);
   }
 
   return (
     <div data-testid="hud" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
       {/* Top-left */}
-      <div style={{ position: 'absolute', top: 14, left: 14, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-        <div style={{ ...glass, padding: '6px 12px', display: 'flex', gap: 10, alignItems: 'center' }}>
-          <span className="dt-display" style={{ fontSize: 14, fontWeight: 700, color: mode.accentColor }}>
+      <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+        <div style={{ ...glass, padding: '3px 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
+          <span className="dt-display" style={{ fontSize: 11, fontWeight: 700, color: mode.accentColor }}>
             {mode.name}
           </span>
-          <span className="dt-mono" style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, color: diff.accentColor, border: `1px solid ${diff.accentColor}77` }}>
+          <span className="dt-mono" style={{ fontSize: 9, padding: '1px 6px', borderRadius: 999, color: diff.accentColor, border: `1px solid ${diff.accentColor}77` }}>
             {diff.name}
           </span>
         </div>
-        <div style={{ ...glass, padding: '6px 12px', display: 'flex', gap: 5, alignItems: 'center' }} data-testid="hud-lives">
-          <Shield size={14} color={TEAL} style={{ marginRight: 4 }} />
+        <div style={{ ...glass, padding: '3px 8px', display: 'flex', gap: 4, alignItems: 'center' }} data-testid="hud-lives">
+          <Shield size={11} color={TEAL} style={{ marginRight: 3 }} />
           {pips}
-          <span className="dt-mono" style={{ fontSize: 11, marginLeft: 6, color: 'var(--dt-text-muted)' }}>
+          <span className="dt-mono" style={{ fontSize: 10, marginLeft: 4, color: 'var(--dt-text-muted)' }}>
             {player.hp}/{player.maxHp}
           </span>
         </div>
-        <div style={{ ...glass, padding: '4px 12px' }}>
-          <span className="dt-mono" data-testid="hud-timer" style={{ fontSize: 22, fontWeight: 700 }}>
+        <div style={{ ...glass, padding: '2px 8px' }}>
+          <span className="dt-mono" data-testid="hud-timer" style={{ fontSize: 15, fontWeight: 700 }}>
             {formatTime(stats.elapsed)}
           </span>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <Pill testId="hud-toggle-zero-cds" onClick={onToggleZeroCooldowns} active={settings.zeroCooldowns}>
             Zero CDs: {settings.zeroCooldowns ? 'ON' : 'OFF'}
           </Pill>
@@ -234,15 +234,15 @@ export function Hud({
       </div>
 
       {/* Top-center */}
-      <div style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-        <div className="dt-mono" data-testid="hud-score" style={{ fontSize: 40, fontWeight: 700, lineHeight: 1, textShadow: '0 0 18px rgba(46,242,178,.5)' }}>
+      <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+        <div className="dt-mono" data-testid="hud-score" style={{ fontSize: 24, fontWeight: 700, lineHeight: 1, textShadow: '0 0 18px rgba(46,242,178,.5)' }}>
           {Math.floor(stats.score).toLocaleString()}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
           <span
             className="dt-display"
             data-testid="hud-rank"
-            style={{ ...glass, padding: '2px 12px', fontSize: 13, fontWeight: 700, color: rank.color, borderColor: `${rank.color}88` }}
+            style={{ ...glass, padding: '1px 8px', fontSize: 11, fontWeight: 700, color: rank.color, borderColor: `${rank.color}88` }}
           >
             {rank.name}
           </span>
@@ -250,13 +250,13 @@ export function Hud({
             <span
               className="dt-display dt-pop-in"
               data-testid="hud-execute-chain"
-              style={{ ...glass, padding: '2px 12px', fontSize: 14, fontWeight: 700, color: CRIMSON, borderColor: `${CRIMSON}99`, boxShadow: `0 0 14px ${CRIMSON}66` }}
+              style={{ ...glass, padding: '1px 8px', fontSize: 11, fontWeight: 700, color: CRIMSON, borderColor: `${CRIMSON}99`, boxShadow: `0 0 14px ${CRIMSON}66` }}
             >
               EXECUTE x{stats.executeChain}
             </span>
           )}
           {stats.combo >= 2 && (
-            <span className="dt-mono" data-testid="hud-combo" style={{ ...glass, padding: '2px 12px', fontSize: 14, fontWeight: 700, color: GOLD, borderColor: `${GOLD}99` }}>
+            <span className="dt-mono" data-testid="hud-combo" style={{ ...glass, padding: '1px 8px', fontSize: 11, fontWeight: 700, color: GOLD, borderColor: `${GOLD}99` }}>
               x{stats.combo}
             </span>
           )}
@@ -264,19 +264,19 @@ export function Hud({
       </div>
 
       {/* Top-right */}
-      <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ position: 'absolute', top: 8, right: 8, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
           <IconBtn label={paused ? 'Resume' : 'Pause'} onClick={onTogglePause} testId="hud-pause-btn">
-            {paused ? <Play size={16} /> : <Pause size={16} />}
+            {paused ? <Play size={13} /> : <Pause size={13} />}
           </IconBtn>
           <IconBtn label="Restart" onClick={onRestart} testId="hud-restart-btn">
-            <RotateCcw size={16} />
+            <RotateCcw size={13} />
           </IconBtn>
           <IconBtn label="Settings" onClick={onOpenSettings} testId="hud-settings-btn">
-            <Settings size={16} />
+            <Settings size={13} />
           </IconBtn>
         </div>
-        <div data-testid="hud-telemetry" style={{ ...glass, padding: '6px 12px', display: 'flex', gap: 14 }}>
+        <div data-testid="hud-telemetry" style={{ ...glass, padding: '4px 8px', display: 'flex', gap: 9 }}>
           <Stat k="Q HITS" v={hookPct === null ? '--' : `${hookPct}%`} />
           <Stat k="STUNS" v={String(stats.stunsLanded)} />
           <Stat k="EXECUTES" v={String(stats.executesLanded)} />
@@ -285,7 +285,7 @@ export function Hud({
       </div>
 
       {/* Bottom-center ability bar */}
-      <div style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <div style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <span
           className="dt-mono"
           data-testid="hud-movespeed"
@@ -293,8 +293,8 @@ export function Hud({
           style={{
             ...glass,
             borderRadius: 999,
-            padding: '2px 14px',
-            fontSize: 12,
+            padding: '1px 10px',
+            fontSize: 10,
             fontWeight: 700,
             color: surging ? TEAL : 'var(--dt-text)',
             borderColor: surging ? TEAL : undefined,
@@ -303,14 +303,14 @@ export function Hud({
         >
           {Math.round(player.currentSpeed)} MS
         </span>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 5, alignItems: 'flex-end' }}>
           <div
             data-testid="stop-indicator"
             data-active={stopLit}
             style={{
-              width: 62,
-              height: 62,
-              borderRadius: 12,
+              width: 44,
+              height: 44,
+              borderRadius: 9,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -322,12 +322,12 @@ export function Hud({
               transition: 'all .08s',
             }}
           >
-            <span className="dt-display" style={{ fontSize: 22, fontWeight: 700, lineHeight: 1 }}>
+            <span className="dt-display" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1 }}>
               {formatKeybind(kb.stop)}
             </span>
-            <span className="dt-mono" style={{ fontSize: 9 }}>STOP</span>
+            <span className="dt-mono" style={{ fontSize: 8 }}>STOP</span>
           </div>
-          <div style={{ width: 1, height: 44, alignSelf: 'center', background: 'var(--dt-border)' }} />
+          <div style={{ width: 1, height: 30, alignSelf: 'center', background: 'var(--dt-border)' }} />
           <Slot
             testId="ability-q"
             keyLabel={formatKeybind(kb.skillQ)}
@@ -365,17 +365,17 @@ export function Hud({
           />
           <Slot testId="ability-f" keyLabel={formatKeybind(kb.blink)} name="Blink" cd={player.blinkCooldown} maxCd={player.blinkMaxCooldown} color="#2ef2b2" />
         </div>
-        <div className="dt-mono" style={{ display: 'flex', gap: 8, fontSize: 10 }}>
+        <div className="dt-mono" style={{ display: 'flex', gap: 4, fontSize: 9 }}>
           <span
             data-testid="camera-pill"
-            style={{ ...glass, padding: '2px 10px', borderRadius: 999, color: camLocked ? TEAL : 'var(--dt-text-muted)' }}
+            style={{ ...glass, padding: '1px 8px', borderRadius: 999, color: camLocked ? TEAL : 'var(--dt-text-muted)' }}
           >
             {camLocked ? 'LOCKED' : 'EDGE-PAN'} · {formatKeybind(kb.toggleCameraLock)}
           </span>
           {settings.usePointerLock && (
             <span
               data-testid="pointer-lock-hint"
-              style={{ ...glass, padding: '2px 10px', borderRadius: 999, color: isPointerLocked ? 'var(--dt-success)' : 'var(--dt-warning)' }}
+              style={{ ...glass, padding: '1px 8px', borderRadius: 999, color: isPointerLocked ? 'var(--dt-success)' : 'var(--dt-warning)' }}
             >
               {isPointerLocked ? 'POINTER LOCKED · ESC to release' : 'Click arena to lock pointer'}
             </span>

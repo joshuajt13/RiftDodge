@@ -28,8 +28,8 @@ import {
  * ========================================================================== */
 
 export const PROJECTILE_COLORS: Record<ProjectileKind, string> = {
-  bolt: '#ff5d8f',
-  aoe_ring: '#ffb347',
+  bolt: '#ff5a1f',
+  aoe_ring: '#ff7b1c',
   beam: '#c084fc',
 };
 
@@ -43,6 +43,8 @@ const DUMMY_RADIUS = 26;
 const DUMMY_EXECUTE_THRESHOLD = 360;
 const DUMMY_STRAFE_RADIUS = 110;
 const DUMMY_STRAFE_Y_RATIO = 0.62;
+const DUMMY_DETECT_RANGE = 680;
+const DUMMY_CHASE_BASE_SPEED = 95;
 
 /* ========================================================================== *
  * Per-state deterministic id counters
@@ -324,14 +326,77 @@ export function updateDummies(state: GameState, dt: number): void {
       continue;
     }
 
+    const dx = state.player.pos.x - dummy.pos.x;
+    const dy = state.player.pos.y - dummy.pos.y;
+    const d = Math.hypot(dx, dy);
+
+    if (d <= DUMMY_DETECT_RANGE && d > 1e-4) {
+      dummy.strafePhase += dummy.strafeSpeed * dt;
+      const chaseSpeed = clamp(
+        DUMMY_CHASE_BASE_SPEED * (0.75 + 0.35 * Math.abs(dummy.strafeSpeed)),
+        80,
+        140,
+      );
+      const nx = dx / d;
+      const ny = dy / d;
+      const weave = Math.sin(dummy.strafePhase * 2) * 26;
+      const vx = nx * chaseSpeed + -ny * weave;
+      const vy = ny * chaseSpeed + nx * weave;
+      dummy.pos.x = clamp(
+        dummy.pos.x + vx * dt,
+        DUMMY_RADIUS + 24,
+        w - DUMMY_RADIUS - 24,
+      );
+      dummy.pos.y = clamp(
+        dummy.pos.y + vy * dt,
+        DUMMY_RADIUS + 24,
+        h - DUMMY_RADIUS - 24,
+      );
+      dummy.vel.x = vx;
+      dummy.vel.y = vy;
+      continue;
+    }
+
     dummy.strafePhase += dummy.strafeSpeed * dt;
     const ph = dummy.strafePhase;
     const rx = DUMMY_STRAFE_RADIUS;
     const ry = DUMMY_STRAFE_RADIUS * DUMMY_STRAFE_Y_RATIO;
-    dummy.pos.x = clamp(dummy.homePos.x + Math.cos(ph) * rx, DUMMY_RADIUS + 24, w - DUMMY_RADIUS - 24);
-    dummy.pos.y = clamp(dummy.homePos.y + Math.sin(ph) * ry, DUMMY_RADIUS + 24, h - DUMMY_RADIUS - 24);
-    dummy.vel.x = -Math.sin(ph) * rx * dummy.strafeSpeed;
-    dummy.vel.y = Math.cos(ph) * ry * dummy.strafeSpeed;
+    const targetX = clamp(
+      dummy.homePos.x + Math.cos(ph) * rx,
+      DUMMY_RADIUS + 24,
+      w - DUMMY_RADIUS - 24,
+    );
+    const targetY = clamp(
+      dummy.homePos.y + Math.sin(ph) * ry,
+      DUMMY_RADIUS + 24,
+      h - DUMMY_RADIUS - 24,
+    );
+    const pdx = targetX - dummy.pos.x;
+    const pdy = targetY - dummy.pos.y;
+    const pd = Math.hypot(pdx, pdy);
+    const maxStep =
+      Math.max(120, Math.abs(dummy.strafeSpeed) * DUMMY_STRAFE_RADIUS) * dt;
+
+    if (pd <= maxStep || pd < 1e-4) {
+      dummy.pos.x = targetX;
+      dummy.pos.y = targetY;
+      dummy.vel.x = dt > 0 ? pdx / dt : 0;
+      dummy.vel.y = dt > 0 ? pdy / dt : 0;
+    } else {
+      const speed = dt > 0 ? maxStep / dt : 0;
+      const nx = pdx / pd;
+      const ny = pdy / pd;
+      const next = clampToArenaPoint(
+        w,
+        h,
+        { x: dummy.pos.x + nx * maxStep, y: dummy.pos.y + ny * maxStep },
+        DUMMY_RADIUS + 24,
+      );
+      dummy.pos.x = next.x;
+      dummy.pos.y = next.y;
+      dummy.vel.x = nx * speed;
+      dummy.vel.y = ny * speed;
+    }
   }
 }
 
@@ -378,8 +443,8 @@ export function spawnBolt(state: GameState, opts: BoltSpawnOptions = {}): EnemyP
   const scale = combinedScale(state);
   const player = state.player;
   const origin = opts.origin ? { ...opts.origin } : pickRingPoint(state, 480, 760);
-  const speed = opts.speed ?? randRange(state, 380, 520) * scale;
-  const radius = opts.radius ?? 11;
+  const speed = opts.speed ?? randRange(state, 250, 350) * scale;
+  const radius = opts.radius ?? 19;
   const telegraphDuration = opts.telegraphDuration ?? 0.22;
   const maxAge = opts.maxAge ?? 5.0;
 

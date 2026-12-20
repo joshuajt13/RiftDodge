@@ -952,21 +952,122 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: GameState['projectiles
   ctx.save();
   if (p.kind === 'aoe_ring') {
     const f = Math.min(1, p.age / Math.max(0.01, p.telegraphDuration));
-    ctx.strokeStyle = p.color;
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = live ? 0.85 : 0.5;
-    ctx.setLineDash(live ? [] : [8, 6]);
-    ctx.beginPath();
-    ctx.arc(p.pos.x, p.pos.y, p.radius, 0, TAU);
-    ctx.stroke();
+    const cx = p.pos.x;
+    const cy = p.pos.y;
+    const R = p.radius;
     if (!live) {
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = 0.15 * f;
+      // Dark scorched molten base fill
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(140, 28, 0, 0.28)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
+      // Expanding inner flame-charge circle
+      const chargeRadius = R * f;
+      if (chargeRadius > 0.5) {
+        const chargeG = ctx.createRadialGradient(cx, cy, 0, cx, cy, chargeRadius);
+        chargeG.addColorStop(0, 'rgba(255, 224, 115, 0.45)');
+        chargeG.addColorStop(0.55, 'rgba(255, 102, 20, 0.35)');
+        chargeG.addColorStop(1, 'rgba(220, 38, 0, 0.12)');
+        ctx.fillStyle = chargeG;
+        ctx.beginPath();
+        ctx.arc(cx, cy, chargeRadius, 0, TAU);
+        ctx.fill();
+      }
+      // Crisp, bold outer flame ring
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = '#ff6b1a';
+      ctx.lineWidth = 3.4;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.stroke();
+      // Inner pulsing gold-ember ring, dashed and rotating
+      ctx.globalAlpha = 0.72 + 0.28 * Math.sin(t * 12 + p.angle * 3);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([10, 6]);
+      ctx.lineDashOffset = -t * 42;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(1, R - 6), 0, TAU);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 12 flickering triangular flame tongues dancing around the perimeter
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU + p.angle * 0.35 + Math.sin(t * 2.2 + i * 1.7) * 0.06;
+        const flick = 0.6 + 0.4 * Math.sin(t * 14 + i * 2.1 + p.age * 9);
+        const baseR = R * 0.94;
+        const tipR = R * (1.02 + 0.16 * flick);
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        const halfBase = R * 0.17;
+        const bx = cx + cosA * baseR;
+        const by = cy + sinA * baseR;
+        const px = -sinA;
+        const py = cosA;
+        const sway = Math.sin(t * 11 + i * 2.7) * 0.05;
+        ctx.fillStyle = i % 2 === 0 ? '#ff8c1a' : '#ffd166';
+        ctx.globalAlpha = 0.62 + 0.34 * (0.5 + 0.5 * flick);
+        ctx.beginPath();
+        ctx.moveTo(bx + px * halfBase, by + py * halfBase);
+        ctx.lineTo(
+          cx + Math.cos(a + sway) * tipR,
+          cy + Math.sin(a + sway) * tipR,
+        );
+        ctx.lineTo(bx - px * halfBase, by - py * halfBase);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else {
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = 0.25;
+      // Additive blazing fire pillar burst
+      ctx.globalCompositeOperation = 'lighter';
+      // Outer radial fire aura
+      const auraR = R * 1.25;
+      const auraG = ctx.createRadialGradient(cx, cy, R * 0.15, cx, cy, auraR);
+      auraG.addColorStop(0, 'rgba(255, 118, 24, 0.8)');
+      auraG.addColorStop(0.55, 'rgba(255, 69, 0, 0.48)');
+      auraG.addColorStop(1, 'rgba(255, 69, 0, 0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = auraG;
+      ctx.beginPath();
+      ctx.arc(cx, cy, auraR, 0, TAU);
       ctx.fill();
+      // Jagged erupting flame petals reaching out past the danger ring
+      const petals = 16;
+      for (let i = 0; i < petals; i++) {
+        const a = (i / petals) * TAU + p.angle + Math.sin(t * 9 + i * 1.3) * 0.05;
+        const innerR = R * 0.5;
+        const reach = R * Math.min(1.06, 0.94 + 0.12 * (0.5 + 0.5 * Math.sin(t * 16 + i * 2.3)));
+        const halfSpan = (TAU / petals) * 0.55;
+        ctx.fillStyle = i % 2 === 0 ? '#ff4500' : '#ff9e22';
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a - halfSpan) * innerR, cy + Math.sin(a - halfSpan) * innerR);
+        const sway = Math.sin(t * 12 + i * 1.9) * 0.05;
+        ctx.lineTo(cx + Math.cos(a + sway) * reach, cy + Math.sin(a + sway) * reach);
+        ctx.lineTo(cx + Math.cos(a + halfSpan) * innerR, cy + Math.sin(a + halfSpan) * innerR);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Bright incandescent yellow-white molten core
+      const coreG = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.78);
+      coreG.addColorStop(0, '#fff6cc');
+      coreG.addColorStop(0.36, '#ffae2b');
+      coreG.addColorStop(1, '#ff3d00');
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = coreG;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.78, 0, TAU);
+      ctx.fill();
+      // Crisp glowing scorched outer rim
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(255, 214, 140, 0.95)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.stroke();
     }
   } else if (p.kind === 'beam') {
     const len = p.length ?? 800;
@@ -981,24 +1082,99 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: GameState['projectiles
     ctx.lineWidth = 1.5;
     ctx.strokeRect(0, -w / 2, len, w);
   } else {
+    const R = p.radius;
     ctx.translate(p.pos.x, p.pos.y);
     ctx.rotate(p.angle);
-    const g = ctx.createLinearGradient(-p.radius * 4, 0, 0, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, p.color);
-    ctx.fillStyle = g;
-    ctx.globalAlpha = 0.6;
-    ctx.fillRect(-p.radius * 4, -p.radius * 0.6, p.radius * 4, p.radius * 1.2);
+    // Radial fire aura glow
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.55;
+    const auraG = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.9);
+    auraG.addColorStop(0, '#ff5a1f');
+    auraG.addColorStop(0.55, 'rgba(255, 90, 31, 0.5)');
+    auraG.addColorStop(1, 'rgba(255, 90, 31, 0)');
+    ctx.fillStyle = auraG;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 1.9, 0, TAU);
+    ctx.fill();
+    // Multi-layered flickering comet/flame tail (-3.8R .. 0)
+    const tailLen = R * 3.8;
+    const flickPhase = t * 24 + p.age * 16;
+    ctx.globalAlpha = 0.88;
+    const outerTailG = ctx.createLinearGradient(-tailLen, 0, 0, 0);
+    outerTailG.addColorStop(0, 'rgba(255, 46, 0, 0)');
+    outerTailG.addColorStop(0.45, '#ff2e00');
+    outerTailG.addColorStop(1, '#ff6b1a');
+    ctx.fillStyle = outerTailG;
+    ctx.beginPath();
+    ctx.moveTo(0, -R * 0.86);
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10;
+      const x = -tailLen * u;
+      const wav = Math.sin(u * 7 + flickPhase) * R * 0.45 * u;
+      const y = -R * 0.86 * (1 - u * 0.84) + wav;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(-tailLen, Math.sin(flickPhase) * R * 0.24);
+    for (let i = 10; i >= 0; i--) {
+      const u = i / 10;
+      const x = -tailLen * u;
+      const wav = Math.sin(u * 7 - flickPhase + 0.9) * R * 0.45 * u;
+      const y = R * 0.86 * (1 - u * 0.84) + wav;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // Inner golden flame tongue
+    const innerLen = R * 2.6;
+    const innerTailG = ctx.createLinearGradient(-innerLen, 0, 0, 0);
+    innerTailG.addColorStop(0, 'rgba(255, 209, 102, 0)');
+    innerTailG.addColorStop(0.35, '#ffd166');
+    innerTailG.addColorStop(1, '#fff8d6');
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = innerTailG;
+    ctx.beginPath();
+    ctx.moveTo(0, -R * 0.46);
+    for (let i = 0; i <= 7; i++) {
+      const u = i / 7;
+      const x = -innerLen * u;
+      const wav = Math.sin(u * 9 + flickPhase * 1.2) * R * 0.24 * u;
+      const y = -R * 0.46 * (1 - u * 0.9) + wav;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(-innerLen, Math.sin(flickPhase * 1.2) * R * 0.12);
+    for (let i = 7; i >= 0; i--) {
+      const u = i / 7;
+      const x = -innerLen * u;
+      const wav = Math.sin(u * 9 - flickPhase * 1.2 + 0.7) * R * 0.24 * u;
+      const y = R * 0.46 * (1 - u * 0.9) + wav;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    // Molten fireball core sphere
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    ctx.fillStyle = p.color;
+    const coreG = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    coreG.addColorStop(0, '#fff8d6');
+    coreG.addColorStop(0.48, '#ffb703');
+    coreG.addColorStop(1, '#ff4d00');
+    ctx.fillStyle = coreG;
     ctx.beginPath();
-    ctx.arc(0, 0, p.radius, 0, TAU);
+    ctx.arc(0, 0, R, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.globalAlpha = 0.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.radius * 0.45, 0, TAU);
-    ctx.fill();
+    // 3 tiny trailing ember sparks flickering behind the ball
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const ph = flickPhase + i * 2.4;
+      const sx = -R * (1.35 + i * 0.72) - Math.abs(Math.sin(ph)) * R * 0.55;
+      const sy = Math.sin(ph * 1.3 + i) * R * 0.78;
+      const sr = Math.max(1, R * (0.16 - i * 0.03));
+      ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(ph * 1.7));
+      ctx.fillStyle = i === 0 ? '#fff8d6' : i === 1 ? '#ffd166' : '#ff8c1a';
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, TAU);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }

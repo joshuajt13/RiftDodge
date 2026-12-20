@@ -28,10 +28,10 @@ export interface MainMenuProps {
 }
 
 const sectionTitle: CSSProperties = {
-  fontSize: 12,
+  fontSize: 10,
   letterSpacing: '0.22em',
   color: 'var(--dt-text-muted)',
-  margin: '0 0 8px',
+  margin: '0 0 4px',
 };
 
 const MODE_CARDS: Record<GameModeId, { title: string; blurb: string }> = {
@@ -73,35 +73,37 @@ export function MainMenu(props: MainMenuProps) {
       style={{
         position: 'absolute',
         inset: 0,
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        gap: 12,
-        padding: '16px 28px 12px',
-        overflow: 'auto',
+        gap: 8,
+        padding: '10px 20px 8px',
+        overflow: 'hidden',
+        justifyContent: 'space-between',
         background:
           'radial-gradient(900px 500px at 50% 0%, rgba(46,242,178,.12), transparent 70%), radial-gradient(700px 400px at 90% 100%, rgba(16,185,129,.10), transparent 70%), radial-gradient(600px 400px at 0% 100%, rgba(232,185,84,.05), transparent 70%), rgba(2,9,10,.92)',
       }}
     >
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div
             className="dt-display"
             style={{
-              width: 36,
-              height: 36,
+              width: 30,
+              height: 30,
               display: 'grid',
               placeItems: 'center',
               clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)',
               background: 'linear-gradient(160deg, #10b981, #063b36)',
               color: '#e8b954',
               fontWeight: 700,
-              fontSize: 16,
+              fontSize: 13,
             }}
           >
             RD
           </div>
           <div>
-            <h1 className="dt-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '0.16em' }}>
+            <h1 className="dt-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '0.16em', margin: 0 }}>
               RIFT<span style={{ color: '#2ef2b2' }}>DODGE</span>
             </h1>
             <div className="dt-mono" style={{ fontSize: 10, letterSpacing: '0.18em', color: 'var(--dt-text-muted)' }}>
@@ -113,9 +115,9 @@ export function MainMenu(props: MainMenuProps) {
           data-testid="menu-settings-btn"
           onClick={onOpenSettings}
           className="dt-panel"
-          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 10, fontSize: 13 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 10, fontSize: 12 }}
         >
-          <Settings size={16} /> Settings
+          <Settings size={14} /> Settings
         </button>
       </header>
 
@@ -127,8 +129,8 @@ export function MainMenu(props: MainMenuProps) {
           className="dt-panel"
           style={{
             display: 'flex',
-            gap: 18,
-            padding: 12,
+            gap: 12,
+            padding: 8,
             alignItems: 'stretch',
             flexWrap: 'wrap',
             borderColor: `${c.primaryColor}66`,
@@ -143,15 +145,15 @@ export function MainMenu(props: MainMenuProps) {
               background: `radial-gradient(circle at 50% 70%, ${c.primaryColor}33, transparent 70%), radial-gradient(circle at 50% 15%, rgba(46, 242, 178, 0.12), transparent 60%), #031213`,
             }}
           >
-            <ChampionPreviewCanvas width={220} height={200} />
+            <ChampionPreviewCanvas width={150} height={132} />
           </div>
-          <div style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <div>
-                <div className="dt-display" style={{ fontSize: 28, fontWeight: 700, color: c.primaryColor, lineHeight: 1 }}>
+                <div className="dt-display" style={{ fontSize: 22, fontWeight: 700, color: c.primaryColor, lineHeight: 1 }}>
                   {c.name}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--dt-text-muted)' }}>{c.title}</div>
+                <div style={{ fontSize: 11, color: 'var(--dt-text-muted)' }}>{c.title}</div>
               </div>
               <span
                 data-testid="ms-badge"
@@ -159,28 +161,28 @@ export function MainMenu(props: MainMenuProps) {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '4px 12px',
+                  gap: 5,
+                  padding: '2px 9px',
                   borderRadius: 999,
-                  fontSize: 12,
+                  fontSize: 11,
                   color: c.accentColor,
                   border: `1px solid ${c.accentColor}88`,
                   background: `${c.accentColor}14`,
                 }}
               >
-                <Boot size={14} /> {c.baseSpeed} MS
+                <Boot size={12} /> {c.baseSpeed} MS
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 7 }}>
               {kit.map((k) => (
                 <div
                   key={k.name}
                   style={{
                     display: 'flex',
-                    gap: 10,
+                    gap: 7,
                     alignItems: 'center',
-                    padding: '8px 10px',
-                    borderRadius: 10,
+                    padding: '5px 8px',
+                    borderRadius: 9,
                     background: 'rgba(7,22,23,.90)',
                     border: `1px solid ${k.color}44`,
                   }}
@@ -188,13 +190,13 @@ export function MainMenu(props: MainMenuProps) {
                   <span
                     className="dt-display"
                     style={{
-                      width: 32,
-                      height: 32,
+                      width: 26,
+                      height: 26,
                       flexShrink: 0,
                       display: 'grid',
                       placeItems: 'center',
-                      borderRadius: 8,
-                      fontSize: 18,
+                      borderRadius: 7,
+                      fontSize: 14,
                       fontWeight: 700,
                       color: k.color,
                       border: `1px solid ${k.color}`,
@@ -204,10 +206,10 @@ export function MainMenu(props: MainMenuProps) {
                     {k.key}
                   </span>
                   <div style={{ minWidth: 0 }}>
-                    <div className="dt-display" style={{ fontSize: 14, fontWeight: 700, color: k.color }}>
+                    <div className="dt-display" style={{ fontSize: 12, fontWeight: 700, color: k.color }}>
                       {k.name}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--dt-text-muted)', lineHeight: 1.3 }}>{k.desc}</div>
+                    <div style={{ fontSize: 10, color: 'var(--dt-text-muted)', lineHeight: 1.3 }}>{k.desc}</div>
                   </div>
                 </div>
               ))}
@@ -220,7 +222,7 @@ export function MainMenu(props: MainMenuProps) {
         <h2 className="dt-display" style={sectionTitle}>
           Training Mode
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
           {GAME_MODES.map((m) => {
             const active = m.id === selectedMode;
             const best = getBestScore(m.id, selectedDifficulty, highScores);
@@ -234,26 +236,26 @@ export function MainMenu(props: MainMenuProps) {
                 className="dt-panel"
                 style={{
                   textAlign: 'left',
-                  padding: 12,
+                  padding: '7px 9px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 6,
+                  gap: 4,
                   borderColor: active ? m.accentColor : undefined,
                   boxShadow: active ? `0 0 0 1px ${m.accentColor}, 0 0 22px ${m.accentColor}44` : undefined,
                   transition: 'box-shadow .2s, border-color .2s',
                 }}
               >
-                <div className="dt-display" style={{ fontSize: 16, fontWeight: 700, color: active ? m.accentColor : 'var(--dt-text)' }}>
+                <div className="dt-display" style={{ fontSize: 13, fontWeight: 700, color: active ? m.accentColor : 'var(--dt-text)' }}>
                   {card.title}
                 </div>
-                <p style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--dt-text-muted)' }}>{card.blurb}</p>
+                <p style={{ fontSize: 10, lineHeight: 1.35, color: 'var(--dt-text-muted)', margin: 0 }}>{card.blurb}</p>
                 <span
                   className="dt-mono"
                   style={{
                     marginTop: 'auto',
                     alignSelf: 'flex-start',
-                    fontSize: 11,
-                    padding: '2px 8px',
+                    fontSize: 10,
+                    padding: '1px 7px',
                     borderRadius: 999,
                     background: 'rgba(232,185,84,.12)',
                     color: '#e8b954',
@@ -267,8 +269,8 @@ export function MainMenu(props: MainMenuProps) {
         </div>
       </section>
 
-      <section style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', gap: 8 }} role="group" aria-label="Difficulty">
+      <section style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 6 }} role="group" aria-label="Difficulty">
           {DIFFICULTIES.map((d) => {
             const active = d.id === selectedDifficulty;
             return (
@@ -280,9 +282,9 @@ export function MainMenu(props: MainMenuProps) {
                 onClick={() => onSelectDifficulty(d.id)}
                 className="dt-display"
                 style={{
-                  padding: '10px 20px',
-                  borderRadius: 10,
-                  fontSize: 15,
+                  padding: '7px 14px',
+                  borderRadius: 9,
+                  fontSize: 13,
                   fontWeight: 700,
                   border: `1px solid ${active ? d.accentColor : 'var(--dt-border)'}`,
                   color: active ? d.accentColor : 'var(--dt-text-muted)',
@@ -304,9 +306,9 @@ export function MainMenu(props: MainMenuProps) {
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            padding: '14px 44px',
-            borderRadius: 12,
-            fontSize: 22,
+            padding: '10px 30px',
+            borderRadius: 10,
+            fontSize: 17,
             fontWeight: 700,
             letterSpacing: '0.14em',
             color: '#02110d',
@@ -314,7 +316,7 @@ export function MainMenu(props: MainMenuProps) {
             animation: 'dt-pulse-glow 2.2s ease-in-out infinite',
           }}
         >
-          <Play size={20} fill="currentColor" /> ENTER HARBOR
+          <Play size={15} fill="currentColor" /> ENTER HARBOR
         </button>
       </section>
 
@@ -325,10 +327,10 @@ export function MainMenu(props: MainMenuProps) {
           display: 'flex',
           justifyContent: 'center',
           flexWrap: 'wrap',
-          gap: 14,
-          fontSize: 11,
+          gap: 10,
+          fontSize: 10,
           color: 'var(--dt-text-muted)',
-          paddingTop: 4,
+          paddingTop: 2,
         }}
       >
         {legend.map(([k, label]) => (

@@ -13,6 +13,7 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.3.0 |
 | D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.4.0 |
 | D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.5.0 |
+| D-009 | Compact HUD, single-screen no-scroll menu, enemy aggro chase, and fireball/flame-pillar VFX | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 40/40 Vitest), release 0.6.0 |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -126,6 +127,22 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: Engine movespeed constant, Q cooldown constant, Q hit handling, settings/practice tuning defaults, and headless tests must be updated to 220 px/s, 0.18s, and insta-kill-on-hit; independent verification required before handoff. D-002 zero-IP visuals/names, D-005 Q projectile behavior, and D-006 Zero Cooldowns toggle remain in force. `docs/OWNER-REQUEST.md` stays untouched.
 - Evidence: Owner directive verbatim above (2026-12-19); `docs/HANDOFF.md`; `plan.md`.
 
+## D-009 — Compact HUD, single-screen no-scroll menu, enemy aggro chase, and fireball/flame-pillar VFX
+- Date: 2026-12-19
+- Status: **Completed & Verified (2026-12-19) — GPT-6.3 Astra PASS (40/40 Vitest, typecheck/build/check-plan exit 0), release 0.6.0**
+- Decider: owner
+- Context: After the D-008 (0.5.0) build, the owner reported gameplay and presentation friction: the in-game HUD is too large and obstructs gameplay, the Main Menu requires scrolling on the deploy viewport, enemies are passive rather than actively chasing once they detect the player, yellow `aoe_ring` ground telegraphs are too low-contrast, and pink `bolt` projectiles are too small/fast and read as plain balls instead of blazing fireballs.
+- Decision: Owner directive, verbatim: > "Make the in-game HUD much smaller/compact so it doesn't obstruct gameplay. Make the Main Menu fit entirely on one screen with zero scrolling (no scrollbar, ENTER HARBOR visible without scrolling). Once enemies detect the player on screen, they actively chase the player (with contact pressure in active combat modes) so the player must defend themselves. Make yellow ground AoE rings (aoe_ring) much more visible and fiery like flame pillars (100% original procedural art per D-002). Make pink projectile balls (bolt) bigger, slower, and rendered as blazing fireballs (100% original procedural art per D-002)."
+  - **Compact HUD:** shrink in-game HUD footprint (ability slots, bars, indicators) so it does not obstruct gameplay while retaining all controls, cooldown reads, and mode info.
+  - **Single-screen Main Menu:** menu fits entirely within one viewport with zero page scrolling and no visible scrollbar; `ENTER HARBOR` call-to-action visible without scrolling.
+  - **Enemy aggro chase:** once enemies detect the player on screen, they actively chase the player; active combat modes add contact pressure so the player must defend themselves.
+  - **Visible fiery `aoe_ring`:** yellow ground AoE rings become much more visible and fiery, styled like flame pillars via 100% original procedural canvas art.
+  - **Bigger, slower, blazing fireball `bolt`:** pink projectile balls are increased in size, reduced in speed, and rendered as blazing fireballs via 100% original procedural art.
+  - **Explicit D-002 compliance:** every new VFX (flame pillar, fireball) is 100% original procedural canvas art — zero copied League of Legends, Pyke, Riot Games, or other IP assets, names, icons, fonts, or audio.
+- Alternatives: Cosmetic-only HUD scaling with full-size panels (rejected — still obstructs gameplay); menu scroll hidden via `overflow: hidden` without fitting content (rejected — `ENTER HARBOR` would be clipped/unreachable); cosmetic-only fire tint without size/speed changes (rejected — owner asked for bigger, slower, blazing fireballs).
+- Consequences: UI/HUD components and menu layout, enemy AI/detection/chase + contact-pressure simulation in `src/engine/`, renderer `aoe_ring`/`bolt` VFX, and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy, D-005 Q/R behavior, D-006 Zero Cooldowns toggle, and D-008 220 MS + 0.18s Q insta-kill remain in force. `docs/OWNER-REQUEST.md` stays untouched.
+- Evidence: Owner directive verbatim above (2026-12-19); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
@@ -135,4 +152,5 @@ Each new decision uses this structure (no angle-bracket placeholders):
 | D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | Resolved — **Approved**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.3.0) |
 | D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | Resolved — **Approved (2026-12-16)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.4.0) | Owner |
 | D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.5.0) | Owner |
+| D-009 | Compact HUD, single-screen no-scroll menu, enemy aggro chase, fiery `aoe_ring` flame pillars & blazing fireball `bolt` (100% original per D-002) | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 40/40 Vitest, release 0.6.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

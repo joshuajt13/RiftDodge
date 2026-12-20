@@ -673,6 +673,7 @@ function stepOnce(state: GameState, dt: number): void {
   updatePlayerTimers(state, dt);
   updatePlayerMovement(state, dt);
   updateDummies(state, dt);
+  checkDummyContact(state);
   updateHarpoons(state, dt);
   updateEchoes(state, dt);
   updateExecuteZones(state, dt);
@@ -1152,11 +1153,10 @@ function grantGraze(state: GameState, proj: EnemyProjectile): void {
   });
 }
 
-function handlePlayerHit(state: GameState, proj: EnemyProjectile, at: Vec2): void {
+function applyPlayerHit(state: GameState, at: Vec2): void {
   const player = state.player;
   if (player.invulnTimer > 0) return;
 
-  projectilesThatHit.add(proj);
   player.hp = Math.max(0, player.hp - 1);
   state.stats.hitsTaken += 1;
   state.stats.combo = 0;
@@ -1177,6 +1177,43 @@ function handlePlayerHit(state: GameState, proj: EnemyProjectile, at: Vec2): voi
       pos: { ...player.pos },
       value: state.stats.score,
     });
+  }
+}
+
+function handlePlayerHit(state: GameState, proj: EnemyProjectile, at: Vec2): void {
+  if (state.player.invulnTimer > 0) return;
+  projectilesThatHit.add(proj);
+  applyPlayerHit(state, at);
+}
+
+function checkDummyContact(state: GameState): void {
+  if (state.phase !== 'playing' || !state.incomingEnabled) return;
+  const player = state.player;
+
+  for (const dummy of state.dummies) {
+    if (!dummy.alive) continue;
+    if (dummy.strafeSpeed === 0) continue;
+    if (dummy.stunnedTimer > 0 || dummy.pulledTimer > 0) continue;
+    if (dist(dummy.pos, player.pos) > dummy.radius + player.radius) continue;
+    if (player.invulnTimer > 0) return;
+
+    applyPlayerHit(state, dummy.pos);
+
+    const dx = dummy.pos.x - player.pos.x;
+    const dy = dummy.pos.y - player.pos.y;
+    const d = Math.hypot(dx, dy);
+    const ux = d > 1e-4 ? dx / d : 1;
+    const uy = d > 1e-4 ? dy / d : 0;
+    const pushed = clampToArenaPoint(
+      state.arenaWidth,
+      state.arenaHeight,
+      { x: dummy.pos.x + ux * 90, y: dummy.pos.y + uy * 90 },
+      dummy.radius + 24,
+    );
+    dummy.pos.x = pushed.x;
+    dummy.pos.y = pushed.y;
+    dummy.vel = { x: 0, y: 0 };
+    break;
   }
 }
 
