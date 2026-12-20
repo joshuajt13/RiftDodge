@@ -294,7 +294,7 @@ export const SETTING_LIMITS = {
  * Simulation entities
  * ========================================================================== */
 
-export type ProjectileKind = 'bolt' | 'aoe_ring' | 'beam';
+export type ProjectileKind = 'bolt' | 'aoe_ring' | 'beam' | 'grab_arm' | 'spear';
 
 export interface EnemyProjectile {
   id: string;
@@ -393,6 +393,27 @@ export interface EnemyDummy {
   value: number;
   alive: boolean;
   respawnTimer: number;
+}
+
+export type AmbusherKind = 'dredger' | 'stalker';
+export type AmbusherPhase = 'entering' | 'windup' | 'recover' | 'retreating';
+
+/** Fog-of-war edge ambusher that steps into view, fires a skillshot, and retreats. */
+export interface Ambusher {
+  id: string;
+  kind: AmbusherKind;
+  phase: AmbusherPhase;
+  pos: Vec2;
+  spawnPos: Vec2;
+  stopPos: Vec2;
+  facingAngle: number;
+  radius: number;
+  phaseTimer: number;
+  windupDuration: number;
+  recoverDuration: number;
+  speed: number;
+  fogAlpha: number;
+  fired: boolean;
 }
 
 export interface FootstepDecal {
@@ -541,7 +562,10 @@ export type GameEventType =
   | 'blink'
   | 'graze'
   | 'player_hit'
-  | 'game_over';
+  | 'game_over'
+  | 'ambusher_appear'
+  | 'grab_cast'
+  | 'spear_cast';
 
 /**
  * Structured event emitted by the simulation tick.
@@ -576,6 +600,9 @@ export interface GameState {
   echoes: UndertowEcho[];
   executeZones: ExecuteZone[];
   dummies: EnemyDummy[];
+  ambushers: Ambusher[];
+  /** Countdown to next fog-of-war ambusher spawn, in seconds. */
+  ambusherTimer: number;
   projectiles: EnemyProjectile[];
   moveMarkers: MoveMarker[];
   footsteps: FootstepDecal[];

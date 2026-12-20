@@ -929,6 +929,145 @@ export class SfxEngine {
         break;
       }
 
+      case 'ambusher_appear': {
+        // Low foggy swell as an ambusher condenses out of the sea mist.
+        this.noise(ctx, {
+          duration: 0.95,
+          gain: 0.14,
+          attack: 0.16,
+          filterType: 'lowpass',
+          filterFreq: 240,
+          filterEndFreq: 90,
+          filterQ: 0.8,
+        });
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 58,
+          endFreq: 40,
+          duration: 0.9,
+          gain: 0.12,
+          attack: 0.12,
+        });
+        this.tone(ctx, {
+          type: 'triangle',
+          freq: 116,
+          endFreq: 74,
+          duration: 0.72,
+          gain: 0.045,
+          attack: 0.1,
+          delay: 0.04,
+          filterType: 'lowpass',
+          filterFreq: 320,
+          filterEndFreq: 180,
+        });
+        this.noise(ctx, {
+          duration: 0.55,
+          gain: 0.035,
+          attack: 0.18,
+          delay: 0.08,
+          filterType: 'bandpass',
+          filterFreq: 520,
+          filterEndFreq: 240,
+          filterQ: 1.4,
+        });
+        break;
+      }
+
+      case 'grab_cast': {
+        // Metallic pneumatic launch of the brass grappling claw.
+        this.noise(ctx, {
+          duration: 0.16,
+          gain: 0.16,
+          attack: 0.002,
+          filterType: 'bandpass',
+          filterFreq: 1100,
+          filterEndFreq: 2600,
+          filterQ: 1.6,
+        });
+        this.tone(ctx, {
+          type: 'sawtooth',
+          freq: 620,
+          endFreq: 140,
+          duration: 0.18,
+          gain: 0.1,
+          attack: 0.002,
+          filterType: 'bandpass',
+          filterFreq: 1400,
+          filterEndFreq: 520,
+          filterQ: 1.4,
+        });
+        this.tone(ctx, {
+          type: 'square',
+          freq: 1480,
+          endFreq: 1180,
+          duration: 0.07,
+          gain: 0.05,
+          attack: 0.002,
+          filterType: 'bandpass',
+          filterFreq: 1900,
+          filterQ: 3,
+        });
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 150,
+          endFreq: 52,
+          duration: 0.2,
+          gain: 0.14,
+          attack: 0.003,
+        });
+        this.noise(ctx, {
+          duration: 0.09,
+          gain: 0.05,
+          attack: 0.002,
+          delay: 0.01,
+          filterType: 'highpass',
+          filterFreq: 3000,
+        });
+        break;
+      }
+
+      case 'spear_cast': {
+        // Sharp slicing whoosh of the hunting spear.
+        this.noise(ctx, {
+          duration: 0.2,
+          gain: 0.15,
+          attack: 0.004,
+          filterType: 'bandpass',
+          filterFreq: 2800,
+          filterEndFreq: 620,
+          filterQ: 1.5,
+        });
+        this.tone(ctx, {
+          type: 'triangle',
+          freq: 1760,
+          endFreq: 420,
+          duration: 0.13,
+          gain: 0.065,
+          attack: 0.003,
+          filterType: 'highpass',
+          filterFreq: 700,
+        });
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 520,
+          endFreq: 240,
+          duration: 0.12,
+          gain: 0.045,
+          attack: 0.004,
+          delay: 0.012,
+        });
+        this.noise(ctx, {
+          duration: 0.1,
+          gain: 0.045,
+          attack: 0.003,
+          delay: 0.015,
+          filterType: 'highpass',
+          filterFreq: 4200,
+          filterEndFreq: 2600,
+        });
+        break;
+      }
+
       default:
         break;
     }

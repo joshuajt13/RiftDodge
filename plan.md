@@ -10,26 +10,26 @@ Build RiftDodge: an original browser-based grounded lane-combat and skillshot tr
 
 ## Current State
 
-- Phase: **D-009 Completed & Verified (release 0.6.0)** — compact HUD, single-screen no-scroll Main Menu, enemy aggro chase + contact pressure, fiery flame-pillar `aoe_ring`, blazing fireball `bolt` (100% original per D-002), GPT-6.3 Astra PASS (40/40 Vitest)
+- Phase: **D-010 Completed & Verified (release 0.7.0)** — far minion spawns, minion HP bars removed, fog-of-war ambushers Ironclad Dredger (`dredger`, brass `grab_arm`) & Mist Stalker (`stalker`, `spear`), GPT-6.3 Astra PASS (46/46 Vitest)
 - Milestone: M1/M2 — Grounded Pyke-Inspired Playable Build + GitHub Pages
-- Live URL: `https://joshuajt13.github.io/RiftDodge/` (0.6.0 — D-009)
-- Approval: **APPROVED (D-001, 2026-12-15)**; D-005/D-006/D-007 approved 2026-12-16; D-008/D-009 approved 2026-12-19
-- Decisions: D-001 Approved; D-002 zero-IP Accepted; D-003 forked stack Accepted; D-004 grounded movement + Q/W/E/R kit (Q superseded by D-005); D-005 Q Tide Bolt + R 1-shot Approved; D-006 Zero Cooldowns + Q 0.75s Verified (0.3.0); D-007 drowned bay-harbor overhaul Verified (0.4.0); D-008 220 MS + Q 0.18s insta-kill Verified (0.5.0); **D-009 Verified (0.6.0)**.
+- Live URL: `https://joshuajt13.github.io/RiftDodge/` (0.7.0 — D-010)
+- Approval: **APPROVED (D-001, 2026-12-15)**; D-005/D-006/D-007 approved 2026-12-16; D-008/D-009 approved 2026-12-19; **D-010 approved 2026-12-20**
+- Decisions: D-001 Approved; D-002 zero-IP Accepted; D-003 forked stack Accepted; D-004 grounded movement + Q/W/E/R kit (Q superseded by D-005); D-005 Q Tide Bolt + R 1-shot Approved; D-006 Zero Cooldowns + Q 0.75s Verified (0.3.0); D-007 drowned bay-harbor overhaul Verified (0.4.0); D-008 220 MS + Q 0.18s insta-kill Verified (0.5.0); D-009 Verified (0.6.0); **D-010 Verified (0.7.0)**.
 - D-008 delivered values (in force): `TIER1_BOOTS_SPEED = 220` world px/s; `Q_MAX_COOLDOWN = 0.18`s; Q insta-kills any alive dummy on hit, stops on nearest hit, refunds 1.0s W/E/R.
 - D-007 palette (`src/types/game.ts`) intact: `VAELOR_CHAMPION` primary `#10b981`, secondary `#063b33`, accent `#e8b954`, execute `#f43f5e`; `GAME_MODES` accents `#2ef2b2`, `#e8b954`, `#f43f5e`, `#34d399`.
-- D-002 compliance: 100% original procedural art and original names (Vaelor — Abyssal Harpooner; Tide Bolt, Abyssal Surge, Phantom Undertow, Deep X Execute); zero copied LoL/Pyke/Riot/Bilgewater assets, names, or audio; D-009 flame-pillar/fireball art is original procedural canvas.
-- Verification: **D-009 GPT-6.3 Astra PASS** — typecheck exit 0, 40/40 Vitest, build exit 0, `check-plan.py` exit 0; prior D-008 PASS (36/36 Vitest) and D-007 zero-IP source audit PASS.
+- D-002 compliance: 100% original procedural art and original names (Vaelor — Abyssal Harpooner; Tide Bolt, Abyssal Surge, Phantom Undertow, Deep X Execute; D-010 adds original Ironclad Dredger + `grab_arm` and Mist Stalker + `spear` — Blitzcrank/Nidalee mechanical inspiration only); zero copied LoL/Pyke/Riot/Bilgewater assets, names, or audio.
+- Verification: **D-010 GPT-6.3 Astra PASS** — typecheck exit 0, 46/46 Vitest, build exit 0, `check-plan.py` exit 0, zero-IP audit PASS; prior D-009 PASS (40/40 Vitest).
 - Blockers: none.
 
 ## Next Steps
 
-1. Confirm 0.6.0 GitHub Pages deploy is live and fresh.
-2. Owner playtests deployed D-009 (0.6.0) build and reports feedback; any further scope changes require a new `docs/DECISIONS.md` entry.
+1. Confirm 0.7.0 GitHub Pages deploy is live and fresh.
+2. Owner playtests deployed D-010 (0.7.0) build and reports feedback; any further scope changes require a new `docs/DECISIONS.md` entry.
 3. M3 backlog: additional original champions, replay, polish.
 
 ## Last Updated
 
-- Date: 2026-12-19
+- Date: 2026-12-20
 - By: QA & Docs worker
-- Milestone: M1/M2 — D-009 Completed & Verified (release 0.6.0)
-- Reason: D-009 wrap-up — GPT-6.3 Astra PASS (40/40 Vitest); commit/push and Pages deploy.
+- Milestone: M1/M2 — D-010 Completed & Verified (release 0.7.0)
+- Reason: D-010 wrap-up — GPT-6.3 Astra PASS (46/46 Vitest, zero-IP audit PASS); commit/push and Pages deploy.

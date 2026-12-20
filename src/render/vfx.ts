@@ -249,6 +249,27 @@ export class VfxSystem {
           this.ring(x, y, 110, SEA, 0.8, 2.5);
           this.sparks(x, y, 40, 420, '#fb7185', 0.9, 3);
           break;
+        case 'ambusher_appear':
+          // 10 dark sea-fog mist puffs billowing around the ambusher.
+          this.mist(x, y, 5, '#0f3d38', 28);
+          this.mist(x, y, 5, '#14534b', 28);
+          break;
+        case 'grab_cast':
+          // Brass sparks, metallic ring, and forward launch streaks.
+          this.sparks(x, y, 12, 260, BRASS, 0.42, 2.2, ang, 0.9);
+          this.sparks(x, y, 6, 200, '#fff2a8', 0.36, 1.8, ang, 0.6);
+          this.ring(x, y, 36, BRASS, 0.34, 3);
+          this.ring(x, y, 22, '#f0d38a', 0.28, 1.8);
+          this.streaks(x, y, 9, ang, BRASS, 62, 0.32);
+          this.streaks(x, y, 5, ang, '#fff2a8', 46, 0.28);
+          break;
+        case 'spear_cast':
+          // Pale jade-ivory velocity streaks and sharp sparks.
+          this.streaks(x, y, 11, ang, '#5eead4', 74, 0.3);
+          this.streaks(x, y, 7, ang, '#e6fff7', 58, 0.26);
+          this.sparks(x, y, 10, 280, '#5eead4', 0.34, 1.9, ang, 0.7);
+          this.sparks(x, y, 6, 240, '#e6fff7', 0.3, 1.6, ang, 0.5);
+          break;
       }
     }
   }

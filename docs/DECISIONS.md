@@ -14,6 +14,7 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.4.0 |
 | D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.5.0 |
 | D-009 | Compact HUD, single-screen no-scroll menu, enemy aggro chase, and fireball/flame-pillar VFX | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 40/40 Vitest), release 0.6.0 |
+| D-010 | Far minion spawns, no minion HP bars, and fog-of-war ambushers (Ironclad Dredger & Mist Stalker) | 2026-12-20 | Completed & Verified (GPT-6.3 Astra PASS, 46/46 Vitest), release 0.7.0 |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -143,6 +144,21 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: UI/HUD components and menu layout, enemy AI/detection/chase + contact-pressure simulation in `src/engine/`, renderer `aoe_ring`/`bolt` VFX, and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy, D-005 Q/R behavior, D-006 Zero Cooldowns toggle, and D-008 220 MS + 0.18s Q insta-kill remain in force. `docs/OWNER-REQUEST.md` stays untouched.
 - Evidence: Owner directive verbatim above (2026-12-19); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
 
+## D-010 — Far minion spawns, no minion HP bars, and fog-of-war ambushers (Ironclad Dredger & Mist Stalker)
+- Date: 2026-12-20
+- Status: **Completed & Verified (2026-12-20) — GPT-6.3 Astra PASS (46/46 Vitest, typecheck/build/check-plan exit 0, zero-IP audit PASS), release 0.7.0**
+- Decider: owner
+- Context: After the D-009 (0.6.0) build, the owner reported that minions spawn too close to the player, that minion health bars clutter the playfield, and requested two new ambusher enemy archetypes that walk in from outside the view / fog of war and throw dodgeable skillshots.
+- Decision: Owner directive, verbatim: > "the minions should never spawn near me. get rid of their health bars as well. also add a blitzcrank type character that walk in from out of a view then throws a grabbing arm that i need to dodge. do the samething with nidalee that walks out from fog of war and then throws a spear that i have to dodge."
+  - **Far minion spawns:** minions must never spawn near the player; spawn positions are placed at a safe distance outside the player's vicinity (and outside the view where appropriate).
+  - **Remove minion HP bars:** minion health bars are no longer rendered.
+  - **Ironclad Dredger (`dredger`):** original ambusher that walks in from outside the view and throws a mechanical brass grappling arm (`grab_arm`) the player must dodge.
+  - **Mist Stalker (`stalker`):** original ambusher that walks in from fog of war and throws a coastal hunting spear (`spear`) the player must dodge.
+  - **Explicit D-002 compliance:** all names, visuals, animations, and audio for the Ironclad Dredger and Mist Stalker (and their `grab_arm` / `spear` projectiles) are 100% original procedural art. Blitzcrank and Nidalee are mechanical inspiration only — zero copied League of Legends, Riot Games, Blitzcrank, Nidalee, or other IP assets, names, icons, fonts, animations, or audio.
+- Alternatives: Copying Blitzcrank/Nidalee names or visuals (rejected — violates D-002 zero-IP policy). Cosmetic-only HP bar hiding without fixing minion spawn distances (rejected — owner asked for both). Instant spawn-in-place ambushers (rejected — owner explicitly asked for them to walk in from out of view / fog of war).
+- Consequences: Engine spawn logic, enemy archetypes/AI/projectiles (`grab_arm`, `spear`), renderer (minion HP bar removal, original Dredger/Stalker art and projectiles, fog-of-war entry), and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy and prior decisions (D-004–D-009) remain in force. `docs/OWNER-REQUEST.md` stays untouched.
+- Evidence: Owner directive verbatim above (2026-12-20); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
@@ -153,4 +169,5 @@ Each new decision uses this structure (no angle-bracket placeholders):
 | D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | Resolved — **Approved (2026-12-16)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.4.0) | Owner |
 | D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.5.0) | Owner |
 | D-009 | Compact HUD, single-screen no-scroll menu, enemy aggro chase, fiery `aoe_ring` flame pillars & blazing fireball `bolt` (100% original per D-002) | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 40/40 Vitest, release 0.6.0) | Owner |
+| D-010 | Far minion spawns, no minion HP bars, fog-of-war ambushers Ironclad Dredger (`grab_arm`) & Mist Stalker (`spear`) (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 46/46 Vitest, release 0.7.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

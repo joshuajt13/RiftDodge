@@ -6,7 +6,7 @@
  * 100% original procedural Canvas art — zero third-party IP.
  * Camera convention: `state.camera.x/y` is the world point shown at the viewport center.
  */
-import type { EnemyDummy, ExecuteZone, GameState, MouseSettings, MoveMarker, UndertowEcho, Vec2 } from '../types/game';
+import type { Ambusher, EnemyDummy, ExecuteZone, GameState, MouseSettings, MoveMarker, UndertowEcho, Vec2 } from '../types/game';
 import { drawChampion } from './characters';
 import type { VfxSystem } from './vfx';
 
@@ -1081,6 +1081,135 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: GameState['projectiles
     ctx.strokeStyle = p.color;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(0, -w / 2, len, w);
+  } else if (p.kind === 'grab_arm') {
+    // iron chain connecting origin → projectile head
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#16211f';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(p.origin.x, p.origin.y);
+    ctx.lineTo(p.pos.x, p.pos.y);
+    ctx.stroke();
+    ctx.strokeStyle = '#5a6a64';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(p.origin.x, p.origin.y);
+    ctx.lineTo(p.pos.x, p.pos.y);
+    ctx.stroke();
+    // dashed brass/steel chain link highlights
+    ctx.strokeStyle = 'rgba(232,185,84,0.85)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 9]);
+    ctx.lineDashOffset = -t * 70;
+    ctx.beginPath();
+    ctx.moveTo(p.origin.x, p.origin.y);
+    ctx.lineTo(p.pos.x, p.pos.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 3-prong mechanical brass grappling claw at the head
+    ctx.save();
+    ctx.translate(p.pos.x, p.pos.y);
+    ctx.rotate(p.angle);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, 6, 0, 30, '#ffb43c', 0.5);
+    ctx.restore();
+    // brass knuckle block
+    ctx.fillStyle = '#7c5a1a';
+    ctx.strokeStyle = '#e8b954';
+    ctx.lineWidth = 1.6;
+    roundRectPath(ctx, -9, -8, 12, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+    for (const sg of [-1, 0, 1]) {
+      ctx.save();
+      ctx.rotate(sg * 0.42);
+      ctx.fillStyle = '#e8b954';
+      ctx.strokeStyle = '#7c5a1a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(2, -3.4);
+      ctx.lineTo(17, -2.2);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(17, 2.2);
+      ctx.lineTo(2, 3.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,190,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(4, -1);
+      ctx.lineTo(18, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (p.kind === 'spear') {
+    ctx.translate(p.pos.x, p.pos.y);
+    ctx.rotate(p.angle);
+    // razor wind-wake trail behind (-64..0)
+    const wakeG = ctx.createLinearGradient(-64, 0, 0, 0);
+    wakeG.addColorStop(0, 'rgba(94,234,212,0)');
+    wakeG.addColorStop(0.5, 'rgba(94,234,212,0.35)');
+    wakeG.addColorStop(1, 'rgba(94,234,212,0.85)');
+    ctx.fillStyle = wakeG;
+    ctx.beginPath();
+    ctx.moveTo(0, -3.4);
+    ctx.lineTo(-64, 0);
+    ctx.lineTo(0, 3.4);
+    ctx.closePath();
+    ctx.fill();
+    // long sleek dark-driftwood shaft (-34..+8)
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#33261c';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-34, 0);
+    ctx.lineTo(8, 0);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,150,105,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-30, -0.8);
+    ctx.lineTo(6, -0.8);
+    ctx.stroke();
+    // sharp barbed glowing ivory-and-jade spearhead (+8..+24)
+    ctx.fillStyle = '#d1fae5';
+    ctx.strokeStyle = '#2ef2b2';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(24, 0);
+    ctx.lineTo(13, -5.5);
+    ctx.lineTo(8, -2.5);
+    ctx.lineTo(8, 2.5);
+    ctx.lineTo(13, 5.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // barbs
+    ctx.strokeStyle = '#2ef2b2';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(15, -4.6);
+    ctx.lineTo(11, -8);
+    ctx.moveTo(15, 4.6);
+    ctx.lineTo(11, 8);
+    ctx.stroke();
+    // glowing jade core
+    ctx.fillStyle = '#2ef2b2';
+    ctx.beginPath();
+    ctx.moveTo(21, 0);
+    ctx.lineTo(12, -2);
+    ctx.lineTo(9, 0);
+    ctx.lineTo(12, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, 18, 0, 16, '#5eead4', 0.7);
+    ctx.restore();
   } else {
     const R = p.radius;
     ctx.translate(p.pos.x, p.pos.y);
@@ -1471,7 +1600,6 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
   const x = d.pos.x;
   const y = d.pos.y;
   const r = d.radius;
-  const hpF = Math.max(0, Math.min(1, d.hp / d.maxHp));
   const flash = d.hitFlash > 0 ? Math.min(1, d.hitFlash * 3) : 0;
 
   ctx.save();
@@ -1622,31 +1750,358 @@ function drawDummy(ctx: CanvasRenderingContext2D, d: EnemyDummy, t: number, show
     ctx.restore();
   }
 
-  // overhead segmented emerald HP bar (clean, no execute notch)
-  const bw = Math.max(54, r * 2.6);
-  const bh = 7;
-  const bx = x - bw / 2;
-  const by = y - r - 18;
-  ctx.save();
-  ctx.fillStyle = 'rgba(3,8,12,0.85)';
-  ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
-  const fillCol = '#34d399';
-  ctx.fillStyle = fillCol;
-  ctx.fillRect(bx, by, bw * hpF, bh);
-  // subtle top highlight
-  ctx.fillStyle = 'rgba(230,255,247,0.25)';
-  ctx.fillRect(bx, by, bw * hpF, 1.5);
-  // segments
-  ctx.strokeStyle = 'rgba(3,8,12,0.8)';
-  ctx.lineWidth = 1;
-  const segs = 6;
-  ctx.beginPath();
-  for (let i = 1; i < segs; i++) {
-    ctx.moveTo(bx + (bw * i) / segs, by);
-    ctx.lineTo(bx + (bw * i) / segs, by + bh);
+}
+
+/* ----------------------------- Fog-of-war ambushers ---------------------- */
+
+function drawFogBank(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  t: number,
+  intensity: number,
+  seed: number,
+): void {
+  for (let i = 0; i < 5; i++) {
+    const ang = t * 0.5 + i * (TAU / 5) + seed;
+    const ox = Math.cos(ang) * (24 + i * 5);
+    const oy = Math.sin(ang) * (16 + i * 3);
+    const r = 44 + (i % 3) * 14;
+    const a = Math.max(0, (0.26 + 0.12 * Math.sin(t * 1.4 + i + seed)) * intensity);
+    if (a <= 0.005) continue;
+    const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+    g.addColorStop(0, `rgba(15,61,56,${a})`);
+    g.addColorStop(0.6, `rgba(9,38,36,${a * 0.62})`);
+    g.addColorStop(1, 'rgba(9,38,36,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x + ox, y + oy, r, 0, TAU);
+    ctx.fill();
   }
-  ctx.stroke();
+}
+
+function drawDredger(ctx: CanvasRenderingContext2D, a: Ambusher, t: number): void {
+  const windup = a.phase === 'windup';
+  const windupPulse = 0.65 + 0.35 * Math.sin(t * 18);
+  // ground shadow (unrotated)
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ellipse(ctx, 0, 4, 26, 16);
+  ctx.fill();
   ctx.restore();
+
+  ctx.save();
+  ctx.rotate(a.facingAngle);
+
+  // stomping iron boots / legs
+  for (const sg of [-1, 1]) {
+    ctx.fillStyle = '#1b2624';
+    ctx.strokeStyle = 'rgba(232,185,84,0.5)';
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, -18, sg * 12 - 6, 16, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#33403c';
+    roundRectPath(ctx, -22, sg * 12 - 5, 7, 10, 3);
+    ctx.fill();
+  }
+
+  // heavy riveted brass & dark sea-iron torso
+  const torsoG = ctx.createLinearGradient(-16, -14, 14, 14);
+  torsoG.addColorStop(0, '#6b5a2b');
+  torsoG.addColorStop(0.45, '#3a3a2c');
+  torsoG.addColorStop(1, '#1e2826');
+  ctx.fillStyle = torsoG;
+  ctx.strokeStyle = '#c99a3a';
+  ctx.lineWidth = 2;
+  roundRectPath(ctx, -17, -15, 32, 30, 9);
+  ctx.fill();
+  ctx.stroke();
+  // rivet rows on torso
+  ctx.fillStyle = '#f0d38a';
+  for (const rx of [-11, -2, 7]) {
+    for (const ry of [-10, 10]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 1.4, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // chest plate seam
+  ctx.strokeStyle = 'rgba(10,18,16,0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-12, 0);
+  ctx.lineTo(10, 0);
+  ctx.stroke();
+
+  // broad armored shoulder pauldrons
+  for (const sg of [-1, 1]) {
+    const pg = ctx.createRadialGradient(-2, sg * 17 - 2, 1, 0, sg * 17, 10);
+    pg.addColorStop(0, '#d9b25c');
+    pg.addColorStop(0.6, '#8a6a28');
+    pg.addColorStop(1, '#3d2f12');
+    ctx.fillStyle = pg;
+    ctx.strokeStyle = '#f0d38a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, sg * 17, 10, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(20,28,24,0.75)';
+    ctx.beginPath();
+    ctx.arc(0, sg * 17, 4, 0, TAU);
+    ctx.fill();
+  }
+
+  // head: iron diving-helmet with glowing amber-gold porthole visor slit
+  ctx.fillStyle = '#26332f';
+  ctx.strokeStyle = '#c99a3a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(6, 0, 10, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, 12, 0, 16, '#ffb43c', windup ? 0.8 : 0.5);
+  ctx.restore();
+  ctx.fillStyle = windup ? '#ffe9a8' : '#ffc24d';
+  roundRectPath(ctx, 9, -5, 8, 3, 1.5);
+  ctx.fill();
+  roundRectPath(ctx, 9, 2, 8, 3, 1.5);
+  ctx.fill();
+
+  // oversized right mechanical brass grappling-claw arm
+  const armAngle = windup ? -0.75 : 0.28;
+  const armLen = windup ? 20 : 26;
+  ctx.save();
+  ctx.translate(2, 14);
+  ctx.rotate(armAngle);
+  // upper arm segment
+  ctx.strokeStyle = '#3b3a2b';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(armLen, 0);
+  ctx.stroke();
+  ctx.strokeStyle = '#c99a3a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(armLen, 0);
+  ctx.stroke();
+  // claw knuckle block
+  ctx.translate(armLen, 0);
+  ctx.fillStyle = '#7c5a1a';
+  ctx.strokeStyle = '#e8b954';
+  ctx.lineWidth = 1.6;
+  roundRectPath(ctx, -5, -8, 11, 16, 3);
+  ctx.fill();
+  ctx.stroke();
+  // 3 brass prongs
+  for (const sg of [-1, 0, 1]) {
+    ctx.save();
+    ctx.rotate(sg * 0.4);
+    ctx.fillStyle = '#e8b954';
+    ctx.strokeStyle = '#7c5a1a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(4, -3.4);
+    ctx.lineTo(16, -2.2);
+    ctx.lineTo(21, 0);
+    ctx.lineTo(15, 2.2);
+    ctx.lineTo(4, 3.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (windup) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, 12, 0, 26, '#ffb43c', 0.8 * windupPulse);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // windup aim telegraph line
+  if (windup) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = '#ffc95a';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([16, 12]);
+    ctx.lineDashOffset = -t * 80;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(760, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawStalker(ctx: CanvasRenderingContext2D, a: Ambusher, t: number): void {
+  const windup = a.phase === 'windup';
+  const glint = 0.6 + 0.4 * Math.sin(t * 21);
+  // ground shadow (unrotated)
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ellipse(ctx, 0, 3, 18, 12);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.rotate(a.facingAngle);
+
+  // fluttering cloak hem trails behind
+  ctx.fillStyle = '#0f2f33';
+  ctx.beginPath();
+  ctx.moveTo(-6, -13);
+  ctx.lineTo(-24 - Math.sin(t * 6) * 4, -10 + Math.sin(t * 5) * 3);
+  ctx.lineTo(-18, -3);
+  ctx.lineTo(-28 - Math.sin(t * 7 + 1) * 5, 2 + Math.cos(t * 6) * 3);
+  ctx.lineTo(-19, 6);
+  ctx.lineTo(-25 - Math.sin(t * 6 + 2) * 3, 12 + Math.sin(t * 5.5) * 2);
+  ctx.lineTo(-4, 13);
+  ctx.closePath();
+  ctx.fill();
+
+  // agile dark teal-slate hooded cloak body
+  const cloakG = ctx.createRadialGradient(-3, -4, 2, 0, 0, 22);
+  cloakG.addColorStop(0, '#225f63');
+  cloakG.addColorStop(0.6, '#163f44');
+  cloakG.addColorStop(1, '#0b2226');
+  ctx.fillStyle = cloakG;
+  ctx.strokeStyle = 'rgba(94,234,212,0.35)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 16, 13, 0, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+
+  // pointed hood
+  ctx.fillStyle = '#0d292e';
+  ctx.strokeStyle = 'rgba(94,234,212,0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(17, 0);
+  ctx.lineTo(-2, -11);
+  ctx.lineTo(-15, 0);
+  ctx.lineTo(-2, 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // pale glowing sea-jade eyes under the hood
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, 11, 0, 12, '#5eead4', 0.7);
+  ctx.restore();
+  ctx.fillStyle = '#d1fae5';
+  for (const sg of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(12, sg * 3.4, 2.1, 1.4, sg * 0.35, 0, TAU);
+    ctx.fill();
+  }
+
+  // long tapered ivory-and-jade hunting spear, drawn back at the right side
+  const pull = windup ? -9 : 0;
+  const shaftX0 = -20 + pull;
+  const shaftX1 = 30 + pull;
+  ctx.strokeStyle = '#cdbf9c';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(shaftX0, 11);
+  ctx.lineTo(shaftX1, 11);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(46,242,178,0.65)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(shaftX0 + 2, 10.2);
+  ctx.lineTo(shaftX1 - 6, 10.2);
+  ctx.stroke();
+  // spearhead
+  ctx.fillStyle = '#d1fae5';
+  ctx.strokeStyle = '#2ef2b2';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(shaftX1 + 15, 11);
+  ctx.lineTo(shaftX1 + 3, 7.2);
+  ctx.lineTo(shaftX1 - 1, 11);
+  ctx.lineTo(shaftX1 + 3, 14.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // windup aim telegraph + 4-point star glint at spear tip
+  if (windup) {
+    ctx.save();
+    ctx.globalAlpha = 0.32;
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([14, 11]);
+    ctx.lineDashOffset = -t * 90;
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(1050, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // bright 4-point star glint at the spear tip
+    const tipX = shaftX1 + 14;
+    const tipY = 11;
+    ctx.save();
+    ctx.translate(tipX, tipY);
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, 0, 0, 20, '#a7fff0', 0.85 * glint);
+    ctx.rotate(t * 0.8);
+    ctx.fillStyle = '#e6fff7';
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * TAU;
+      const rad = i % 2 === 0 ? 10 * glint : 2.2;
+      const px = Math.cos(ang) * rad;
+      const py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawAmbusher(ctx: CanvasRenderingContext2D, a: Ambusher, t: number, showHitboxes: boolean): void {
+  // swirling dark ocean fog-of-war mist banks (stronger while hidden in fog)
+  const hidden = 1 - Math.max(0, Math.min(1, a.fogAlpha));
+  const seed = a.id.length * 1.7 + a.spawnPos.x * 0.01;
+  drawFogBank(ctx, a.spawnPos.x, a.spawnPos.y, t, 0.35 + hidden * 0.65, seed);
+  drawFogBank(ctx, a.pos.x, a.pos.y, t, 0.25 + hidden * 0.85, seed + 2.1);
+
+  ctx.save();
+  ctx.translate(a.pos.x, a.pos.y);
+  ctx.globalAlpha = Math.max(0.08, a.fogAlpha);
+  if (a.kind === 'dredger') drawDredger(ctx, a, t);
+  else drawStalker(ctx, a, t);
+  ctx.restore();
+
+  if (showHitboxes) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,80,110,0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(a.pos.x, a.pos.y, a.radius, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /* ----------------------------- Cursor ------------------------------------ */
@@ -1748,6 +2203,7 @@ export function renderGameFrame(
   for (const pr of state.projectiles) if (pr.kind === 'aoe_ring' || pr.kind === 'beam') drawProjectile(ctx, pr, timeSec);
   for (const e of state.echoes) drawEcho(ctx, e, state, timeSec);
   for (const d of state.dummies) drawDummy(ctx, d, timeSec, settings.showHitboxes);
+  for (const a of state.ambushers) drawAmbusher(ctx, a, timeSec, settings.showHitboxes);
   drawChampion(ctx, state, timeSec, settings.showHitboxes);
   drawHarpoons(ctx, state);
   for (const pr of state.projectiles) if (pr.kind !== 'aoe_ring' && pr.kind !== 'beam') drawProjectile(ctx, pr, timeSec);

@@ -6,6 +6,8 @@
  */
 
 import type {
+  Ambusher,
+  AmbusherKind,
   EnemyDummy,
   EnemyProjectile,
   GameModeId,
@@ -31,6 +33,8 @@ export const PROJECTILE_COLORS: Record<ProjectileKind, string> = {
   bolt: '#ff5a1f',
   aoe_ring: '#ff7b1c',
   beam: '#c084fc',
+  grab_arm: '#e8b954',
+  spear: '#5eead4',
 };
 
 const MAX_LIVE_PROJECTILES = 80;
@@ -45,6 +49,15 @@ const DUMMY_STRAFE_RADIUS = 110;
 const DUMMY_STRAFE_Y_RATIO = 0.62;
 const DUMMY_DETECT_RANGE = 680;
 const DUMMY_CHASE_BASE_SPEED = 95;
+export const MIN_DUMMY_SPAWN_DIST = 460;
+
+/* Fog-of-war ambushers (D-010) */
+const AMBUSHER_BASE_INTERVAL = 4.2;
+const AMBUSHER_MIN_INTERVAL = 2.1;
+const AMBUSHER_INITIAL_DELAY = 3.0;
+const MAX_LIVE_AMBUSHERS = 3;
+const AMBUSHER_MIN_SPAWN_DIST = 580;
+const AMBUSHER_MIN_STOP_DIST = 340;
 
 /* ========================================================================== *
  * Per-state deterministic id counters
@@ -82,7 +95,7 @@ export const MODE_SPAWN_CONFIGS: Record<GameModeId, ModeSpawnConfig> = {
     minInterval: 0.65,
     countMin: 1,
     countMax: 2,
-    weights: { bolt: 0.5, aoe_ring: 0.28, beam: 0.22 },
+    weights: { bolt: 0.5, aoe_ring: 0.28, beam: 0.22, grab_arm: 0, spear: 0 },
     initialDelay: 1.6,
   },
   'hook-drill': {
@@ -90,7 +103,7 @@ export const MODE_SPAWN_CONFIGS: Record<GameModeId, ModeSpawnConfig> = {
     minInterval: 2.0,
     countMin: 1,
     countMax: 1,
-    weights: { bolt: 1, aoe_ring: 0, beam: 0 },
+    weights: { bolt: 1, aoe_ring: 0, beam: 0, grab_arm: 0, spear: 0 },
     initialDelay: 2.2,
   },
   'combo-chain': {
@@ -98,7 +111,7 @@ export const MODE_SPAWN_CONFIGS: Record<GameModeId, ModeSpawnConfig> = {
     minInterval: 1.1,
     countMin: 1,
     countMax: 1,
-    weights: { bolt: 1, aoe_ring: 0, beam: 0 },
+    weights: { bolt: 1, aoe_ring: 0, beam: 0, grab_arm: 0, spear: 0 },
     initialDelay: 2.0,
   },
   practice: {
@@ -106,7 +119,7 @@ export const MODE_SPAWN_CONFIGS: Record<GameModeId, ModeSpawnConfig> = {
     minInterval: 1.0,
     countMin: 1,
     countMax: 1,
-    weights: { bolt: 1, aoe_ring: 0, beam: 0 },
+    weights: { bolt: 1, aoe_ring: 0, beam: 0, grab_arm: 0, spear: 0 },
     initialDelay: 1.8,
   },
 };
@@ -166,6 +179,60 @@ export function spawnDummy(state: GameState, opts: DummySpawnOptions): EnemyDumm
   return dummy;
 }
 
+/**
+ * Deterministically pick a dummy spawn position at least `minDist` px from the
+ * player. Tries random arena candidates, then falls back to a point along
+ * `fallbackAngle`, then the farthest arena corner.
+ */
+export function pickFarDummyPos(
+  state: GameState,
+  minDist = MIN_DUMMY_SPAWN_DIST,
+  fallbackAngle = 0,
+): Vec2 {
+  const w = state.arenaWidth;
+  const h = state.arenaHeight;
+  const margin = DUMMY_RADIUS + 80;
+  const playerPos = state.player.pos;
+
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const candidate = clampToArenaPoint(
+      w,
+      h,
+      { x: nextRandom(state) * w, y: nextRandom(state) * h },
+      margin,
+    );
+    if (dist(candidate, playerPos) >= minDist) return candidate;
+  }
+
+  const along = clampToArenaPoint(
+    w,
+    h,
+    {
+      x: playerPos.x + Math.cos(fallbackAngle) * (minDist + 80),
+      y: playerPos.y + Math.sin(fallbackAngle) * (minDist + 80),
+    },
+    margin,
+  );
+  if (dist(along, playerPos) >= minDist) return along;
+
+  const corners: Vec2[] = [
+    { x: margin, y: margin },
+    { x: w - margin, y: margin },
+    { x: margin, y: h - margin },
+    { x: w - margin, y: h - margin },
+  ];
+  let farthest = corners[0];
+  let farthestDist = dist(farthest, playerPos);
+  for (let i = 1; i < corners.length; i++) {
+    const d = dist(corners[i], playerPos);
+    if (d > farthestDist) {
+      farthest = corners[i];
+      farthestDist = d;
+    }
+  }
+  return { ...farthest };
+}
+
 /** Compute a spread-out deterministic arena position around the center. */
 function ringPosition(state: GameState, index: number, total: number): Vec2 {
   const cx = state.arenaWidth / 2;
@@ -173,12 +240,14 @@ function ringPosition(state: GameState, index: number, total: number): Vec2 {
   const angle = (index / Math.max(1, total)) * Math.PI * 2 + randRange(state, -0.18, 0.18);
   const rx = randRange(state, 340, 500);
   const ry = randRange(state, 230, 340);
-  return clampToArenaPoint(
+  const candidate = clampToArenaPoint(
     state.arenaWidth,
     state.arenaHeight,
     { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry },
     DUMMY_RADIUS + 100,
   );
+  if (dist(candidate, state.player.pos) >= MIN_DUMMY_SPAWN_DIST) return candidate;
+  return pickFarDummyPos(state, MIN_DUMMY_SPAWN_DIST, angle);
 }
 
 function randomStrafe(state: GameState, min: number, max: number): number {
@@ -275,9 +344,15 @@ export function updateDummies(state: GameState, dt: number): void {
     if (!dummy.alive) {
       dummy.respawnTimer = Math.max(0, dummy.respawnTimer - dt);
       if (dummy.respawnTimer <= 0) {
+        const respawnPos = pickFarDummyPos(
+          state,
+          MIN_DUMMY_SPAWN_DIST,
+          nextRandom(state) * Math.PI * 2,
+        );
         dummy.alive = true;
         dummy.hp = dummy.maxHp;
-        dummy.pos = { ...dummy.homePos };
+        dummy.homePos = { ...respawnPos };
+        dummy.pos = { ...respawnPos };
         dummy.vel = { x: 0, y: 0 };
         dummy.stunnedTimer = 0;
         dummy.pulledTimer = 0;
@@ -597,6 +672,220 @@ export function spawnBeam(state: GameState, opts: BeamSpawnOptions = {}): EnemyP
   };
   state.projectiles.push(projectile);
   return projectile;
+}
+
+/* ========================================================================== *
+ * Fog-of-war ambushers (D-010)
+ * ========================================================================== */
+
+/** Spawn a fog-of-war ambusher that approaches, telegraphs, fires, and retreats. */
+export function spawnAmbusher(
+  state: GameState,
+  kind?: AmbusherKind,
+  angleOverride?: number,
+): Ambusher {
+  const chosenKind: AmbusherKind =
+    kind ?? (nextRandom(state) < 0.5 ? 'dredger' : 'stalker');
+  const baseAngle = angleOverride ?? nextRandom(state) * Math.PI * 2;
+  const playerPos = state.player.pos;
+  const distance = randRange(state, 740, 820);
+
+  // Try the requested angle first, then rotate around the player until a
+  // candidate clears the fog distance even when the player hugs a wall/corner.
+  let spawnPos: Vec2 | null = null;
+  let bestCandidate: Vec2 = { ...playerPos };
+  let bestDist = -1;
+  for (let i = 0; i <= 12; i++) {
+    const candidateAngle =
+      i === 0 ? baseAngle : baseAngle + (i * Math.PI * 2) / 12;
+    const clamped = clampToArenaPoint(
+      state.arenaWidth,
+      state.arenaHeight,
+      {
+        x: playerPos.x + Math.cos(candidateAngle) * distance,
+        y: playerPos.y + Math.sin(candidateAngle) * distance,
+      },
+      36,
+    );
+    const d = dist(clamped, playerPos);
+    if (d > bestDist) {
+      bestDist = d;
+      bestCandidate = clamped;
+    }
+    if (d >= AMBUSHER_MIN_SPAWN_DIST) {
+      spawnPos = clamped;
+      break;
+    }
+  }
+  const chosenSpawn = spawnPos ?? bestCandidate;
+
+  const toPlayerX = playerPos.x - chosenSpawn.x;
+  const toPlayerY = playerPos.y - chosenSpawn.y;
+  const spawnDist = Math.hypot(toPlayerX, toPlayerY);
+  const dirX = spawnDist > 1e-6 ? toPlayerX / spawnDist : -Math.cos(baseAngle);
+  const dirY = spawnDist > 1e-6 ? toPlayerY / spawnDist : -Math.sin(baseAngle);
+
+  const walkIn = Math.min(
+    210,
+    Math.max(80, spawnDist - AMBUSHER_MIN_STOP_DIST),
+  );
+  const stopPos = clampToArenaPoint(
+    state.arenaWidth,
+    state.arenaHeight,
+    { x: chosenSpawn.x + dirX * walkIn, y: chosenSpawn.y + dirY * walkIn },
+    60,
+  );
+
+  const facingAngle = Math.atan2(playerPos.y - chosenSpawn.y, playerPos.x - chosenSpawn.x);
+  const isDredger = chosenKind === 'dredger';
+  const ambusher: Ambusher = {
+    id: nextId(state, 'ambusher'),
+    kind: chosenKind,
+    phase: 'entering',
+    pos: { ...chosenSpawn },
+    spawnPos: { ...chosenSpawn },
+    stopPos: { ...stopPos },
+    facingAngle,
+    radius: isDredger ? 26 : 20,
+    phaseTimer: 0,
+    windupDuration: isDredger ? 0.55 : 0.45,
+    recoverDuration: isDredger ? 0.6 : 0.45,
+    speed: isDredger ? 195 : 240,
+    fogAlpha: 0,
+    fired: false,
+  };
+  state.ambushers.push(ambusher);
+  state.events.push({
+    type: 'ambusher_appear',
+    pos: { ...chosenSpawn },
+    angle: facingAngle,
+  });
+  return ambusher;
+}
+
+/** Advance ambusher spawning and each ambusher's approach/fire/retreat cycle. */
+export function updateAmbushers(state: GameState, dt: number): void {
+  if (state.phase === 'playing' && state.incomingEnabled) {
+    state.ambusherTimer -= dt;
+    if (state.ambusherTimer <= 0 && state.ambushers.length < MAX_LIVE_AMBUSHERS) {
+      spawnAmbusher(state);
+      state.ambusherTimer = Math.max(
+        AMBUSHER_MIN_INTERVAL,
+        AMBUSHER_BASE_INTERVAL / Math.max(0.45, combinedScale(state)),
+      );
+    }
+  }
+
+  if (state.ambushers.length === 0) return;
+  const remaining: Ambusher[] = [];
+  const playerPos = state.player.pos;
+
+  for (const amb of state.ambushers) {
+    switch (amb.phase) {
+      case 'entering': {
+        const dx = amb.stopPos.x - amb.pos.x;
+        const dy = amb.stopPos.y - amb.pos.y;
+        const d = Math.hypot(dx, dy);
+        const step = amb.speed * dt;
+        if (d <= step || d < 1e-6) {
+          amb.pos = { ...amb.stopPos };
+          amb.phase = 'windup';
+          amb.phaseTimer = 0;
+          amb.fogAlpha = 1;
+        } else {
+          amb.pos.x += (dx / d) * step;
+          amb.pos.y += (dy / d) * step;
+          const totalWalk = Math.max(1, dist(amb.spawnPos, amb.stopPos));
+          amb.fogAlpha = clamp(1 - dist(amb.pos, amb.stopPos) / totalWalk, 0, 1);
+        }
+        amb.facingAngle = Math.atan2(
+          playerPos.y - amb.pos.y,
+          playerPos.x - amb.pos.x,
+        );
+        remaining.push(amb);
+        break;
+      }
+
+      case 'windup': {
+        amb.pos = { ...amb.stopPos };
+        amb.facingAngle = Math.atan2(
+          playerPos.y - amb.pos.y,
+          playerPos.x - amb.pos.x,
+        );
+        amb.phaseTimer += dt;
+        if (amb.phaseTimer >= amb.windupDuration) {
+          const scale = clamp(combinedScale(state), 0.85, 1.35);
+          const isDredger = amb.kind === 'dredger';
+          const speed = (isDredger ? 560 : 660) * scale;
+          const length = isDredger ? 760 : 1050;
+          const angle = amb.facingAngle;
+          const projectile: EnemyProjectile = {
+            id: nextId(state, isDredger ? 'grab' : 'spear'),
+            kind: isDredger ? 'grab_arm' : 'spear',
+            pos: { ...amb.pos },
+            origin: { ...amb.pos },
+            angle,
+            speed,
+            vel: { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed },
+            radius: isDredger ? 17 : 11,
+            width: isDredger ? 34 : 22,
+            length,
+            telegraphDuration: isDredger ? 0.06 : 0.05,
+            active: false,
+            age: 0,
+            maxAge: length / speed,
+            grazed: false,
+            dodged: false,
+            color: isDredger
+              ? PROJECTILE_COLORS.grab_arm
+              : PROJECTILE_COLORS.spear,
+          };
+          state.projectiles.push(projectile);
+          state.events.push({
+            type: isDredger ? 'grab_cast' : 'spear_cast',
+            pos: { ...amb.pos },
+            angle,
+          });
+          amb.fired = true;
+          amb.phase = 'recover';
+          amb.phaseTimer = 0;
+        }
+        remaining.push(amb);
+        break;
+      }
+
+      case 'recover': {
+        amb.phaseTimer += dt;
+        if (amb.phaseTimer >= amb.recoverDuration) {
+          amb.phase = 'retreating';
+          amb.phaseTimer = 0;
+        }
+        remaining.push(amb);
+        break;
+      }
+
+      case 'retreating': {
+        const dx = amb.spawnPos.x - amb.pos.x;
+        const dy = amb.spawnPos.y - amb.pos.y;
+        const d = Math.hypot(dx, dy);
+        const step = amb.speed * 1.05 * dt;
+        if (d <= step || d <= 10) {
+          amb.pos = { ...amb.spawnPos };
+          break;
+        }
+        amb.pos.x += (dx / d) * step;
+        amb.pos.y += (dy / d) * step;
+        amb.facingAngle = Math.atan2(dy, dx);
+        const totalWalk = Math.max(1, dist(amb.spawnPos, amb.stopPos));
+        amb.fogAlpha = clamp(dist(amb.pos, amb.spawnPos) / totalWalk, 0, 1);
+        if (dist(amb.pos, amb.spawnPos) <= 10) break;
+        remaining.push(amb);
+        break;
+      }
+    }
+  }
+
+  state.ambushers = remaining;
 }
 
 const KIND_ORDER: ProjectileKind[] = ['bolt', 'aoe_ring', 'beam'];

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
   createGameState,
+  dist,
   drainEvents,
+  MIN_DUMMY_SPAWN_DIST,
   pointInExecuteX,
+  spawnAmbusher,
   spawnBolt,
   spawnDummy,
   stepSimulation,
@@ -786,5 +789,213 @@ describe('D-009 enemy aggro chase, contact pressure & fireballs', () => {
     expect(bolt.color).toBe('#ff5a1f');
     expect(bolt.speed).toBeGreaterThanOrEqual(250);
     expect(bolt.speed).toBeLessThanOrEqual(350);
+  });
+});
+
+/* ========================================================================== *
+ * D-010 — far minion spawns & fog-of-war ambushers
+ * ========================================================================== */
+
+describe('D-010 far minion spawns & fog-of-war ambushers', () => {
+  it('spawns initial dummies at least 460px from the player in hook-arena and combo-chain', () => {
+    const modes = ['hook-arena', 'combo-chain'] as const;
+    for (const mode of modes) {
+      for (const seed of [1, 2, 3, 17, 42, 1337]) {
+        const state = createGameState(mode, 'standard', seed);
+        expect(state.dummies.length).toBeGreaterThan(0);
+        for (const dummy of state.dummies) {
+          const d = Math.hypot(
+            dummy.pos.x - state.player.pos.x,
+            dummy.pos.y - state.player.pos.y,
+          );
+          expect(d).toBeGreaterThanOrEqual(MIN_DUMMY_SPAWN_DIST);
+        }
+      }
+    }
+  });
+
+  it('respawns a killed near-player dummy at least 460px away in both pos and homePos', () => {
+    const state = makePractice(74);
+    const playerPos = { ...state.player.pos };
+    const dummy = spawnDummy(state, {
+      pos: { x: playerPos.x + 80, y: playerPos.y },
+      hp: 900,
+      strafeSpeed: 0,
+    });
+
+    applyCommand(state, { type: 'q_press', worldPos: { ...dummy.pos } });
+    for (let tick = 0; tick < 30 && dummy.alive; tick++) {
+      stepSimulation(state, TICK_DT);
+    }
+    expect(dummy.alive).toBe(false);
+    expect(dummy.respawnTimer).toBeGreaterThan(0);
+
+    drainEvents(state);
+    stepSimulation(state, 2.5);
+
+    expect(dummy.alive).toBe(true);
+    expect(state.player.pos).toEqual(playerPos);
+    expect(
+      Math.hypot(
+        dummy.pos.x - state.player.pos.x,
+        dummy.pos.y - state.player.pos.y,
+      ),
+    ).toBeGreaterThanOrEqual(MIN_DUMMY_SPAWN_DIST);
+    expect(
+      Math.hypot(
+        dummy.homePos.x - state.player.pos.x,
+        dummy.homePos.y - state.player.pos.y,
+      ),
+    ).toBeGreaterThanOrEqual(MIN_DUMMY_SPAWN_DIST);
+  });
+
+  it('runs the full dredger lifecycle: appears in fog, walks in, winds up, casts grab_arm, retreats, and despawns', () => {
+    const state = makePractice(71);
+    const ambusher = spawnAmbusher(state, 'dredger', 0);
+
+    expect(ambusher.kind).toBe('dredger');
+    expect(ambusher.phase).toBe('entering');
+    expect(ambusher.fogAlpha).toBe(0);
+    const appearEvents = drainEvents(state);
+    expect(appearEvents.some((e) => e.type === 'ambusher_appear')).toBe(true);
+
+    const phases = new Set([ambusher.phase]);
+    let sawFogFadeIn = false;
+    let reachedStopPos = false;
+    let sawGrabCast = false;
+    let sawGrabProjectile = false;
+
+    for (let tick = 0; tick < 600 && state.ambushers.length > 0; tick++) {
+      stepSimulation(state, TICK_DT);
+      const events = drainEvents(state);
+      if (events.some((e) => e.type === 'grab_cast')) sawGrabCast = true;
+      if (state.projectiles.some((p) => p.kind === 'grab_arm')) {
+        sawGrabProjectile = true;
+      }
+      const current = state.ambushers[0];
+      if (!current) continue;
+      phases.add(current.phase);
+      if (current.phase === 'entering' && current.fogAlpha > 0) {
+        sawFogFadeIn = true;
+      }
+      if (
+        current.phase === 'windup' &&
+        Math.hypot(
+          current.pos.x - current.stopPos.x,
+          current.pos.y - current.stopPos.y,
+        ) < 1e-6
+      ) {
+        reachedStopPos = true;
+      }
+    }
+
+    expect(sawFogFadeIn).toBe(true);
+    expect(reachedStopPos).toBe(true);
+    expect(phases.has('windup')).toBe(true);
+    expect(phases.has('recover')).toBe(true);
+    expect(phases.has('retreating')).toBe(true);
+    expect(sawGrabCast).toBe(true);
+    expect(sawGrabProjectile).toBe(true);
+    expect(state.ambushers.length).toBe(0);
+  });
+
+  it('deals 1 hit, clears moveTarget, and pulls the player toward proj.origin when grab_arm hits', () => {
+    const state = makePractice(72);
+    const startPos = { ...state.player.pos };
+
+    // Hold a move order while standing still so the hit must clear it.
+    state.player.moveTarget = { x: startPos.x + 200, y: startPos.y };
+    state.player.isStopped = true;
+
+    spawnAmbusher(state, 'dredger', 0);
+    drainEvents(state);
+
+    let origin: { x: number; y: number } | null = null;
+    let preHitPos = { ...startPos };
+    let sawPlayerHit = false;
+
+    for (let tick = 0; tick < 300 && state.stats.hitsTaken === 0; tick++) {
+      const grab = state.projectiles.find((p) => p.kind === 'grab_arm');
+      if (grab && !origin) origin = { ...grab.origin };
+      preHitPos = { ...state.player.pos };
+      stepSimulation(state, TICK_DT);
+      const events = drainEvents(state);
+      if (events.some((e) => e.type === 'player_hit')) sawPlayerHit = true;
+    }
+
+    expect(origin).not.toBeNull();
+    expect(sawPlayerHit).toBe(true);
+    expect(state.player.hp).toBe(state.player.maxHp - 1);
+    expect(state.stats.hitsTaken).toBe(1);
+    expect(state.player.moveTarget).toBeNull();
+
+    const beforeDist = Math.hypot(
+      preHitPos.x - origin!.x,
+      preHitPos.y - origin!.y,
+    );
+    const afterDist = Math.hypot(
+      state.player.pos.x - origin!.x,
+      state.player.pos.y - origin!.y,
+    );
+    expect(afterDist).toBeLessThan(beforeDist - 1);
+  });
+
+  it('runs the full stalker lifecycle: emerges from fog, casts spear, retreats, and despawns', () => {
+    const state = makePractice(73);
+    const ambusher = spawnAmbusher(state, 'stalker', Math.PI);
+
+    expect(ambusher.kind).toBe('stalker');
+    expect(ambusher.phase).toBe('entering');
+    expect(ambusher.fogAlpha).toBe(0);
+    const appearEvents = drainEvents(state);
+    expect(appearEvents.some((e) => e.type === 'ambusher_appear')).toBe(true);
+
+    const phases = new Set([ambusher.phase]);
+    let sawFogFadeIn = false;
+    let sawSpearCast = false;
+    let sawSpearProjectile = false;
+
+    for (let tick = 0; tick < 600 && state.ambushers.length > 0; tick++) {
+      stepSimulation(state, TICK_DT);
+      const events = drainEvents(state);
+      if (events.some((e) => e.type === 'spear_cast')) sawSpearCast = true;
+      if (state.projectiles.some((p) => p.kind === 'spear')) {
+        sawSpearProjectile = true;
+      }
+      const current = state.ambushers[0];
+      if (!current) continue;
+      phases.add(current.phase);
+      if (current.phase === 'entering' && current.fogAlpha > 0) {
+        sawFogFadeIn = true;
+      }
+    }
+
+    expect(sawFogFadeIn).toBe(true);
+    expect(phases.has('windup')).toBe(true);
+    expect(phases.has('recover')).toBe(true);
+    expect(phases.has('retreating')).toBe(true);
+    expect(sawSpearCast).toBe(true);
+    expect(sawSpearProjectile).toBe(true);
+    expect(state.ambushers.length).toBe(0);
+  });
+
+  it('keeps ambusher spawns out in the fog when the player is in a corner and the requested angle points into the wall', () => {
+    const state = makePractice(75);
+    state.player.pos = { x: 60, y: 60 };
+    const playerPos = { ...state.player.pos };
+
+    const cases: Array<{ kind: 'dredger' | 'stalker'; angle: number }> = [
+      { kind: 'dredger', angle: Math.PI },
+      { kind: 'stalker', angle: -Math.PI / 2 },
+    ];
+
+    for (const { kind, angle } of cases) {
+      const ambusher = spawnAmbusher(state, kind, angle);
+      const spawnDist = dist(ambusher.spawnPos, playerPos);
+      const stopDist = dist(ambusher.stopPos, playerPos);
+      expect(spawnDist).toBeGreaterThanOrEqual(580);
+      expect(stopDist).toBeGreaterThanOrEqual(340);
+      expect(stopDist).toBeLessThan(spawnDist);
+    }
   });
 });

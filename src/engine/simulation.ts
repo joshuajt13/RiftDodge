@@ -52,6 +52,7 @@ import {
   createModeDummies,
   defaultIncomingEnabled,
   getModeSpawnConfig,
+  updateAmbushers,
   updateDummies,
   updateSpawner,
 } from './spawner';
@@ -223,6 +224,8 @@ export function createGameState(
     echoes: [],
     executeZones: [],
     dummies: [],
+    ambushers: [],
+    ambusherTimer: 3.0,
     projectiles: [],
     moveMarkers: [],
     footsteps: [],
@@ -679,6 +682,7 @@ function stepOnce(state: GameState, dt: number): void {
   updateExecuteZones(state, dt);
   updateEnemyProjectiles(state, dt);
   updateSpawner(state, dt);
+  updateAmbushers(state, dt);
   updateVisuals(state, dt);
 }
 
@@ -1080,7 +1084,7 @@ function updateEnemyProjectiles(state: GameState, dt: number): void {
   for (const proj of state.projectiles) {
     proj.age += dt;
 
-    if (proj.kind === 'bolt') {
+    if (proj.kind === 'bolt' || proj.kind === 'grab_arm' || proj.kind === 'spear') {
       proj.pos.x += proj.vel.x * dt;
       proj.pos.y += proj.vel.y * dt;
     }
@@ -1184,6 +1188,28 @@ function handlePlayerHit(state: GameState, proj: EnemyProjectile, at: Vec2): voi
   if (state.player.invulnTimer > 0) return;
   projectilesThatHit.add(proj);
   applyPlayerHit(state, at);
+
+  if (proj.kind === 'grab_arm') {
+    const player = state.player;
+    const dx = proj.origin.x - player.pos.x;
+    const dy = proj.origin.y - player.pos.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 1e-6) {
+      const pull = Math.min(150, d);
+      const dest = clampToArenaPoint(
+        state.arenaWidth,
+        state.arenaHeight,
+        {
+          x: player.pos.x + (dx / d) * pull,
+          y: player.pos.y + (dy / d) * pull,
+        },
+        ARENA_MARGIN,
+      );
+      player.pos.x = dest.x;
+      player.pos.y = dest.y;
+    }
+    player.moveTarget = null;
+  }
 }
 
 function checkDummyContact(state: GameState): void {
