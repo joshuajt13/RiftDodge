@@ -26,8 +26,8 @@ export const TICK_DT = 1 / TICK_RATE;
 export const ARENA_WIDTH = 2200;
 export const ARENA_HEIGHT = 1400;
 
-/** Tier 1 boots movement speed baseline in world units per second. */
-export const TIER1_BOOTS_SPEED = 355;
+/** Tier 1 boots movement speed baseline in world units per second — calibrated to true League Tier 1 boots pacing (~38% slower than 355) for the 30px-diameter champion canvas: 220 world px/s. */
+export const TIER1_BOOTS_SPEED = 220;
 
 /* ========================================================================== *
  * Champion

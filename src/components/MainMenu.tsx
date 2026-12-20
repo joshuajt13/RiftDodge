@@ -48,7 +48,7 @@ export function MainMenu(props: MainMenuProps) {
   const c = VAELOR_CHAMPION;
 
   const kit: { key: string; name: string; desc: string; color: string }[] = [
-    { key: formatKeybind(kb.skillQ), name: 'Tide Bolt', desc: 'Instant linear energy bolt; hits refund cooldowns', color: '#e8b954' },
+    { key: formatKeybind(kb.skillQ), name: 'Tide Bolt', desc: 'Near-instant 1-shot linear bolt; hits refund CDs', color: '#e8b954' },
     { key: formatKeybind(kb.skillW), name: 'Abyssal Surge', desc: '+40% decaying movespeed & phantom dive', color: '#2ef2b2' },
     { key: formatKeybind(kb.skillE), name: 'Riptide Echo', desc: 'Dash + delayed spectral echo stun', color: '#10b981' },
     { key: formatKeybind(kb.skillR), name: 'Deep X Execute', desc: 'X-shaped 1-shot execute + blink + reset window', color: '#f43f5e' },

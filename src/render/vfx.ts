@@ -157,7 +157,7 @@ export class VfxSystem {
           this.ring(x, y, 22, BRASS, 0.3, 2);
           this.brine(x, y, 8, EMERALD, 20);
           this.brine(x, y, 4, FOAM, 12);
-          this.text('BOLT HIT!', x, y, BRASS, 20);
+          this.text('1-SHOT!', x, y, BRASS, 20);
           break;
         }
         case 'w_surge': {

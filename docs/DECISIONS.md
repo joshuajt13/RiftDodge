@@ -12,6 +12,7 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-005 | Q instant linear skillshot bolt (Ezreal-Q style) & R 1-shot execute | 2026-12-16 | Approved (2026-12-16) — owner directive |
 | D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.3.0 |
 | D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | 2026-12-16 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.4.0 |
+| D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.5.0 |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -112,6 +113,19 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: Renderer (champion, grounded harbor/tidal arena, VFX), UI/HUD palette, and any audio cues should move to the sea-green/harbor-brass D-007 palette; engine behavior, modes, keybinds, and existing tests must stay intact. Independent verification is required before handoff.
 - Evidence: Owner directive verbatim above (2026-12-16); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
 
+## D-008 — Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt
+- Date: 2026-12-19
+- Status: **Completed & Verified (2026-12-19) — GPT-6.3 Astra PASS (36/36 Vitest, typecheck/build/check-plan exit 0), release 0.5.0**
+- Decider: owner
+- Context: After playtesting the D-007 (0.4.0) build, the owner reported that the champion's initial movespeed felt far too fast relative to League Tier 1 boots and asked for Q to fire near-instantly and instantly kill on hit.
+- Decision: Owner directive, verbatim: > "initial movespeed is way too fast. it should be closer to tier 1 boots in league. the Q auto attack CD should be near instant and insta kill as well"
+  - **Base movespeed:** `TIER1_BOOTS_SPEED = 220` world px/s, calibrated to League Tier 1 boots body-length pacing on the 30px-diameter canvas (replaces the ~355 MS baseline from D-004).
+  - **Q cooldown:** `Q_MAX_COOLDOWN = 0.18`s — near-instant auto-attack cadence (replaces the 0.75s cooldown from D-006); unaffected by the Zero Cooldowns toggle behavior otherwise.
+  - **Q insta-kill:** Q Tide Bolt insta-kills any alive dummy on hit, while keeping nearest/first-hit stopping and the 1.0s W/E/R cooldown refund on hit.
+- Alternatives: Further incremental tuning of ~355 MS (rejected — owner said initial movespeed is way too fast; 220 px/s calibrates to Tier 1 boots pacing on the 30px-diameter canvas). Keep 0.75s Q cooldown (rejected — owner asked for near-instant). HP-threshold Q damage (rejected — owner asked for insta-kill).
+- Consequences: Engine movespeed constant, Q cooldown constant, Q hit handling, settings/practice tuning defaults, and headless tests must be updated to 220 px/s, 0.18s, and insta-kill-on-hit; independent verification required before handoff. D-002 zero-IP visuals/names, D-005 Q projectile behavior, and D-006 Zero Cooldowns toggle remain in force. `docs/OWNER-REQUEST.md` stays untouched.
+- Evidence: Owner directive verbatim above (2026-12-19); `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
@@ -120,4 +134,5 @@ Each new decision uses this structure (no angle-bracket placeholders):
 | D-005 | Q projectile (Ezreal-Q style) & R 1-shot execute | Resolved — **Approved** (2026-12-16); implemented & verified (GPT-6.3 Astra PASS, 34/34 Vitest) | Owner |
 | D-006 | Zero Cooldowns toggle & auto-attack Q cooldown (0.75s) | Resolved — **Approved**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.3.0) |
 | D-007 | Full drowned bay-harbor & spectral sea-green visual/character overhaul (100% original) | Resolved — **Approved (2026-12-16)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.4.0) | Owner |
+| D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.5.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

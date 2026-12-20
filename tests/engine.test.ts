@@ -28,11 +28,11 @@ function makePractice(seed = 42): GameState {
  * ========================================================================== */
 
 describe('Tier-1-Boots movement & grounded footsteps', () => {
-  it('starts at 355 MS, walks toward right-click moveTarget, emits footsteps, and stops on arrival', () => {
+  it('starts at 220 MS, walks toward right-click moveTarget, emits footsteps, and stops on arrival', () => {
     const state = makePractice(7);
     expect(state.player.baseSpeed).toBe(TIER1_BOOTS_SPEED);
-    expect(state.player.baseSpeed).toBe(355);
-    expect(state.player.currentSpeed).toBe(355);
+    expect(state.player.baseSpeed).toBe(220);
+    expect(state.player.currentSpeed).toBe(220);
 
     const start = { ...state.player.pos };
     const destination = { x: start.x + 300, y: start.y };
@@ -44,14 +44,14 @@ describe('Tier-1-Boots movement & grounded footsteps', () => {
     const moveEvents = drainEvents(state);
     expect(moveEvents.some((e) => e.type === 'move_click')).toBe(true);
 
-    // Walk for 0.3s: 355 * 0.3 = 106.5 world units.
+    // Walk for 0.3s: 220 * 0.3 = 66 world units.
     stepSimulation(state, 0.3);
-    expect(state.player.pos.x).toBeCloseTo(start.x + 106.5, 1);
+    expect(state.player.pos.x).toBeCloseTo(start.x + 66, 1);
     expect(state.player.pos.y).toBeCloseTo(start.y, 5);
-    expect(state.player.currentSpeed).toBeCloseTo(355, 5);
+    expect(state.player.currentSpeed).toBeCloseTo(220, 5);
     expect(state.player.isMoving).toBe(true);
     expect(state.player.moveTarget).toEqual(destination);
-    expect(state.player.vel.x).toBeCloseTo(355, 4);
+    expect(state.player.vel.x).toBeCloseTo(220, 4);
 
     // Grounded walking emits alternating footstep decals.
     expect(state.footsteps.length).toBeGreaterThan(0);
@@ -62,8 +62,8 @@ describe('Tier-1-Boots movement & grounded footsteps', () => {
       expect(foot.age).toBeGreaterThanOrEqual(0);
     }
 
-    // Finish the path: stops cleanly on arrival.
-    stepSimulation(state, 1.0);
+    // Finish the path (300 / 220 ≈ 1.364s total): stops cleanly on arrival.
+    stepSimulation(state, 1.5);
     expect(state.player.pos.x).toBeCloseTo(destination.x, 5);
     expect(state.player.pos.y).toBeCloseTo(destination.y, 5);
     expect(state.player.moveTarget).toBeNull();
@@ -130,8 +130,8 @@ describe('Q Tide Bolt', () => {
 
     expect(state.player.qCharging).toBe(false);
     expect(state.player.qChargeTime).toBe(0);
-    expect(state.player.qCooldown).toBe(0.75);
-    expect(state.player.qMaxCooldown).toBe(0.75);
+    expect(state.player.qCooldown).toBe(0.18);
+    expect(state.player.qMaxCooldown).toBe(0.18);
     expect(state.stats.hooksFired).toBe(1);
     expect(state.harpoons.length).toBe(1);
 
@@ -159,12 +159,12 @@ describe('Q Tide Bolt', () => {
 
     stepSimulation(state, 0.1);
     expect(state.player.qCharging).toBe(false);
-    expect(state.player.currentSpeed).toBe(355);
-    expect(state.player.pos.x).toBeCloseTo(start.x + 35.5, 1);
+    expect(state.player.currentSpeed).toBe(220);
+    expect(state.player.pos.x).toBeCloseTo(start.x + 22, 1);
     expect(state.player.isMoving).toBe(true);
   });
 
-  it('hits the first dummy for 300, does not pull, stops on first hit, refunds 1.0s of active cooldowns, and emits q_hook_hit', () => {
+  it('insta-kills the nearest dummy, does not pull, stops on first hit, refunds 1.0s of active cooldowns, and emits q_hook_hit', () => {
     const state = makePractice(14);
     const start = { ...state.player.pos };
 
@@ -189,7 +189,7 @@ describe('Q Tide Bolt', () => {
     const secondPos = { ...second.pos };
 
     applyCommand(state, { type: 'q_press', worldPos: first.pos });
-    expect(state.player.qCooldown).toBe(0.75);
+    expect(state.player.qCooldown).toBe(0.18);
 
     let beforeHit = {
       q: state.player.qCooldown,
@@ -209,16 +209,16 @@ describe('Q Tide Bolt', () => {
 
     expect(state.stats.hooksLanded).toBe(1);
     expect(state.stats.hooksFired).toBe(1);
-    // Q retains its steady 0.75s auto-attack cooldown (elapsed time only, no self-refund).
+    // Q retains its steady 0.18s auto-attack cooldown (elapsed time only, no self-refund).
     expect(state.player.qCooldown).toBeCloseTo(Math.max(0, beforeHit.q - TICK_DT), 5);
     // Q hit refunds 1.0s off W, E, and R cooldowns.
     expect(state.player.wCooldown).toBeCloseTo(Math.max(0, beforeHit.w - TICK_DT - 1), 5);
     expect(state.player.eCooldown).toBeCloseTo(Math.max(0, beforeHit.e - TICK_DT - 1), 5);
     expect(state.player.rCooldown).toBeCloseTo(Math.max(0, beforeHit.r - TICK_DT - 1), 5);
 
-    // 300 damage, no pull, and stops on the first dummy (no pierce to the second).
-    expect(first.hp).toBe(600);
-    expect(first.alive).toBe(true);
+    // Insta-kill, no pull, and stops on the first dummy (no pierce to the second).
+    expect(first.hp).toBe(0);
+    expect(first.alive).toBe(false);
     expect(first.pulledTimer).toBe(0);
     expect(first.pos).toEqual(firstPos);
     expect(second.hp).toBe(900);
@@ -253,8 +253,10 @@ describe('Q Tide Bolt', () => {
     applyCommand(state, { type: 'q_press', worldPos: { x: start.x + 400, y: start.y } });
     stepSimulation(state, TICK_DT);
 
-    expect(nearer.hp).toBe(600);
+    expect(nearer.hp).toBe(0);
+    expect(nearer.alive).toBe(false);
     expect(farther.hp).toBe(900);
+    expect(farther.alive).toBe(true);
     expect(state.stats.hooksLanded).toBe(1);
   });
 
@@ -274,7 +276,7 @@ describe('Q Tide Bolt', () => {
 
     stepSimulation(state, 0.1); // hit occurs on the first tick
     expect(state.stats.hooksLanded).toBe(1);
-    expect(state.player.qCooldown).toBeCloseTo(0.75 - 0.1, 2);
+    expect(state.player.qCooldown).toBeCloseTo(0.18 - 0.1, 2);
     expect(state.player.wCooldown).toBe(0);
     expect(state.player.eCooldown).toBe(0);
     expect(state.player.rCooldown).toBe(0);
@@ -286,7 +288,7 @@ describe('Q Tide Bolt', () => {
  * ========================================================================== */
 
 describe('set_zero_cooldowns toggle', () => {
-  it('clears cooldowns immediately while paused, keeps casts at zero while enabled, and restores 0.75s Q cooldown when disabled', () => {
+  it('clears cooldowns immediately while paused, keeps casts at zero while enabled, and restores 0.18s Q cooldown when disabled', () => {
     const state = makePractice(17);
     expect(state.zeroCooldowns).toBe(false);
 
@@ -334,11 +336,11 @@ describe('set_zero_cooldowns toggle', () => {
     expect(state.player.rCooldown).toBe(0);
     expect(state.player.blinkCooldown).toBe(0);
 
-    // Disable: Q is back to its 0.75s auto-attack cadence.
+    // Disable: Q is back to its 0.18s auto-attack cadence.
     applyCommand(state, { type: 'set_zero_cooldowns', enabled: false });
     expect(state.zeroCooldowns).toBe(false);
     applyCommand(state, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
-    expect(state.player.qCooldown).toBe(0.75);
+    expect(state.player.qCooldown).toBe(0.18);
   });
 });
 
@@ -347,7 +349,7 @@ describe('set_zero_cooldowns toggle', () => {
  * ========================================================================== */
 
 describe('W Abyssal Surge', () => {
-  it('boosts movement speed by +40% and decays smoothly back to 355 MS', () => {
+  it('boosts movement speed by +40% and decays smoothly back to 220 MS', () => {
     const state = makePractice(21);
     applyCommand(state, { type: 'cast_w' });
 
@@ -358,20 +360,20 @@ describe('W Abyssal Surge', () => {
 
     stepSimulation(state, TICK_DT);
     const earlySpeed = state.player.currentSpeed;
-    expect(earlySpeed).toBeGreaterThan(495);
-    expect(earlySpeed).toBeLessThanOrEqual(355 * 1.4);
+    expect(earlySpeed).toBeGreaterThan(305);
+    expect(earlySpeed).toBeLessThanOrEqual(220 * 1.4);
     expect(earlySpeed).toBeCloseTo(
-      355 * (1 + 0.4 * (state.player.wActiveTimer / state.player.wDuration)),
+      220 * (1 + 0.4 * (state.player.wActiveTimer / state.player.wDuration)),
       5,
     );
 
     stepSimulation(state, 2.0);
     const midSpeed = state.player.currentSpeed;
     expect(midSpeed).toBeLessThan(earlySpeed);
-    expect(midSpeed).toBeGreaterThan(355);
+    expect(midSpeed).toBeGreaterThan(220);
 
     stepSimulation(state, 2.2);
-    expect(state.player.currentSpeed).toBeCloseTo(355, 3);
+    expect(state.player.currentSpeed).toBeCloseTo(220, 3);
     expect(state.player.wActiveTimer).toBe(0);
   });
 
@@ -380,12 +382,12 @@ describe('W Abyssal Surge', () => {
     applyCommand(qState, { type: 'cast_w' });
     stepSimulation(qState, TICK_DT);
     expect(qState.player.wActiveTimer).toBeGreaterThan(0);
-    expect(qState.player.currentSpeed).toBeGreaterThan(355);
+    expect(qState.player.currentSpeed).toBeGreaterThan(220);
     applyCommand(qState, { type: 'q_press', worldPos: { x: 1300, y: 700 } });
     expect(qState.player.wActiveTimer).toBe(0);
     stepSimulation(qState, TICK_DT);
     expect(qState.player.wActiveTimer).toBe(0);
-    expect(qState.player.currentSpeed).toBe(355);
+    expect(qState.player.currentSpeed).toBe(220);
 
     const eState = makePractice(23);
     applyCommand(eState, { type: 'cast_w' });

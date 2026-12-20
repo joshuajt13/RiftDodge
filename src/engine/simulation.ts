@@ -70,15 +70,14 @@ const HIT_INVULN = 1.0;
 const HIT_FLASH = 0.35;
 const HIT_SHAKE = 14;
 
-const Q_MAX_COOLDOWN = 0.75;
+const Q_MAX_COOLDOWN = 0.18;
 const Q_MAX_CHARGE = 1.6;
 const Q_MAX_HOLD = 2.6;
 const Q_BOLT_RANGE = 820;
 const Q_BOLT_SPEED = 1650;
 const Q_BOLT_RADIUS = 16;
-const Q_BOLT_DAMAGE = 300;
 const Q_HIT_CD_REFUND = 1.0;
-const Q_CAST_ANIM = 0.16;
+const Q_CAST_ANIM = 0.1;
 const HOOK_SCORE = 220;
 
 const W_DURATION = 4.0;
@@ -852,7 +851,8 @@ function updateHarpoons(state: GameState, dt: number): void {
     if (bestDummy) {
       const dummy = bestDummy;
       hits.add(dummy.id);
-      applyDamageToDummy(dummy, Q_BOLT_DAMAGE);
+      const lethalDamage = Math.max(dummy.hp, dummy.maxHp);
+      applyDamageToDummy(dummy, lethalDamage);
 
       const p = state.player;
       p.wCooldown = Math.max(0, p.wCooldown - Q_HIT_CD_REFUND);
@@ -866,7 +866,7 @@ function updateHarpoons(state: GameState, dt: number): void {
         type: 'q_hook_hit',
         pos: { ...dummy.pos },
         angle: harpoon.angle,
-        value: Q_BOLT_DAMAGE,
+        value: lethalDamage,
       });
 
       harpoon.hitTargetId = dummy.id;
