@@ -56,8 +56,8 @@ const AMBUSHER_BASE_INTERVAL = 4.2;
 const AMBUSHER_MIN_INTERVAL = 2.1;
 const AMBUSHER_INITIAL_DELAY = 3.0;
 const MAX_LIVE_AMBUSHERS = 3;
-const AMBUSHER_MIN_SPAWN_DIST = 580;
-const AMBUSHER_MIN_STOP_DIST = 340;
+const AMBUSHER_MIN_SPAWN_DIST = 460;
+const AMBUSHER_MIN_STOP_DIST = 230;
 
 /* ========================================================================== *
  * Per-state deterministic id counters
@@ -688,7 +688,7 @@ export function spawnAmbusher(
     kind ?? (nextRandom(state) < 0.5 ? 'dredger' : 'stalker');
   const baseAngle = angleOverride ?? nextRandom(state) * Math.PI * 2;
   const playerPos = state.player.pos;
-  const distance = randRange(state, 740, 820);
+  const distance = randRange(state, 520, 600);
 
   // Try the requested angle first, then rotate around the player until a
   // candidate clears the fog distance even when the player hugs a wall/corner.
@@ -725,16 +725,46 @@ export function spawnAmbusher(
   const dirX = spawnDist > 1e-6 ? toPlayerX / spawnDist : -Math.cos(baseAngle);
   const dirY = spawnDist > 1e-6 ? toPlayerY / spawnDist : -Math.sin(baseAngle);
 
-  const walkIn = Math.min(
-    210,
-    Math.max(80, spawnDist - AMBUSHER_MIN_STOP_DIST),
-  );
-  const stopPos = clampToArenaPoint(
+  const targetStopDist = randRange(state, 240, 300);
+  const desiredWalkIn = Math.max(80, spawnDist - targetStopDist);
+  let walkIn = desiredWalkIn;
+  let stopPos: Vec2 = clampToArenaPoint(
     state.arenaWidth,
     state.arenaHeight,
     { x: chosenSpawn.x + dirX * walkIn, y: chosenSpawn.y + dirY * walkIn },
     60,
   );
+  const stopDistInit = dist(stopPos, playerPos);
+  if (stopDistInit < AMBUSHER_MIN_STOP_DIST || stopDistInit >= spawnDist) {
+    // Margin clamping pushed the stop point too close to the player or back
+    // onto the spawn ring: pull it back toward the spawn until it is valid.
+    for (let step = 1; step <= 12; step++) {
+      const candidateWalk = desiredWalkIn * (1 - step / 12);
+      const candidate = clampToArenaPoint(
+        state.arenaWidth,
+        state.arenaHeight,
+        { x: chosenSpawn.x + dirX * candidateWalk, y: chosenSpawn.y + dirY * candidateWalk },
+        60,
+      );
+      const cd = dist(candidate, playerPos);
+      if (cd >= AMBUSHER_MIN_STOP_DIST && cd < spawnDist) {
+        walkIn = candidateWalk;
+        stopPos = candidate;
+        break;
+      }
+    }
+    const fallbackDist = dist(stopPos, playerPos);
+    if (fallbackDist < AMBUSHER_MIN_STOP_DIST || fallbackDist >= spawnDist) {
+      const safeStopDist = Math.min(
+        spawnDist - 1,
+        Math.max(AMBUSHER_MIN_STOP_DIST, spawnDist - walkIn),
+      );
+      stopPos = {
+        x: playerPos.x - dirX * safeStopDist,
+        y: playerPos.y - dirY * safeStopDist,
+      };
+    }
+  }
 
   const facingAngle = Math.atan2(playerPos.y - chosenSpawn.y, playerPos.x - chosenSpawn.x);
   const isDredger = chosenKind === 'dredger';
@@ -750,7 +780,7 @@ export function spawnAmbusher(
     phaseTimer: 0,
     windupDuration: isDredger ? 0.55 : 0.45,
     recoverDuration: isDredger ? 0.6 : 0.45,
-    speed: isDredger ? 195 : 240,
+    speed: isDredger ? 215 : 260,
     fogAlpha: 0,
     fired: false,
   };
@@ -814,9 +844,10 @@ export function updateAmbushers(state: GameState, dt: number): void {
         );
         amb.phaseTimer += dt;
         if (amb.phaseTimer >= amb.windupDuration) {
-          const scale = clamp(combinedScale(state), 0.85, 1.35);
           const isDredger = amb.kind === 'dredger';
-          const speed = (isDredger ? 560 : 660) * scale;
+          const speed = isDredger
+            ? 560 * clamp(combinedScale(state), 0.85, 1.35)
+            : 390 * clamp(combinedScale(state), 0.85, 1.25);
           const length = isDredger ? 760 : 1050;
           const angle = amb.facingAngle;
           const projectile: EnemyProjectile = {

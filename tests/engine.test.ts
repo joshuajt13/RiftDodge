@@ -32,6 +32,12 @@ function makePractice(seed = 42): GameState {
  * ========================================================================== */
 
 describe('Tier-1-Boots movement & grounded footsteps', () => {
+  it('uses the confined 1600×820 mid-lane arena', () => {
+    const state = makePractice(6);
+    expect(state.arenaWidth).toBe(1600);
+    expect(state.arenaHeight).toBe(820);
+  });
+
   it('starts at 220 MS, walks toward right-click moveTarget, emits footsteps, and stops on arrival', () => {
     const state = makePractice(7);
     expect(state.player.baseSpeed).toBe(TIER1_BOOTS_SPEED);
@@ -232,7 +238,11 @@ describe('Q Tide Bolt', () => {
 
     const events = drainEvents(state);
     expect(events.some((e) => e.type === 'q_cast')).toBe(true);
-    expect(events.some((e) => e.type === 'q_hook_hit')).toBe(true);
+    const hookHit = events.find((e) => e.type === 'q_hook_hit');
+    expect(hookHit).toBeDefined();
+    if (hookHit && hookHit.type === 'q_hook_hit') {
+      expect(hookHit.value).toBe(220);
+    }
   });
 
   it('hits the physically nearer dummy when two dummies intersect the bolt in the same step, even if the farther dummy is earlier in state.dummies', () => {
@@ -508,15 +518,17 @@ describe('R Deep X Execute', () => {
 
   it('1-shots a full-HP dummy inside the X hitbox, blinks to X center, grants reset window, and emits r_execute', () => {
     const state = makePractice(41);
+    const start = { ...state.player.pos };
+    const target = { x: start.x + 300, y: start.y };
     const dummy = spawnDummy(state, {
-      pos: { x: 1300, y: 700 },
+      pos: { ...target },
       hp: 900,
       strafeSpeed: 0,
     });
     expect(dummy.hp).toBe(900);
     expect(dummy.hp).toBeGreaterThan(dummy.executeThreshold);
 
-    applyCommand(state, { type: 'cast_r', worldPos: { x: 1300, y: 700 } });
+    applyCommand(state, { type: 'cast_r', worldPos: target });
     expect(state.executeZones.length).toBe(1);
 
     stepSimulation(state, 0.05);
@@ -533,8 +545,8 @@ describe('R Deep X Execute', () => {
     expect(state.stats.maxExecuteChain).toBe(1);
 
     // Player blinks to the X center and gets a recast reset window.
-    expect(state.player.pos.x).toBeCloseTo(1300, 5);
-    expect(state.player.pos.y).toBeCloseTo(700, 5);
+    expect(state.player.pos.x).toBeCloseTo(target.x, 5);
+    expect(state.player.pos.y).toBeCloseTo(target.y, 5);
     expect(state.player.rResetTimer).toBeGreaterThan(0);
     expect(state.player.rResetCharges).toBe(1);
     expect(state.player.rCooldown).toBe(0);
@@ -547,14 +559,15 @@ describe('R Deep X Execute', () => {
   it('misses a dummy placed outside the X hitbox without killing, blinking, or granting a reset', () => {
     const state = makePractice(42);
     const start = { ...state.player.pos };
+    const target = { x: start.x + 300, y: start.y };
     const dummy = spawnDummy(state, {
-      pos: { x: 1300, y: 860 },
+      pos: { x: target.x, y: target.y + 120 },
       hp: 900,
       strafeSpeed: 0,
     });
     expect(dummy.hp).toBeGreaterThan(dummy.executeThreshold);
 
-    applyCommand(state, { type: 'cast_r', worldPos: { x: 1300, y: 700 } });
+    applyCommand(state, { type: 'cast_r', worldPos: target });
     stepSimulation(state, TICK_DT);
     expect(state.player.rCooldown).toBeGreaterThan(0);
     stepSimulation(state, 0.45);
@@ -585,7 +598,7 @@ describe('F Blink & C Practice Cooldown Reset', () => {
     const state = makePractice(51);
     const start = { ...state.player.pos };
 
-    applyCommand(state, { type: 'blink', worldPos: { x: 2000, y: 700 } });
+    applyCommand(state, { type: 'blink', worldPos: { x: start.x + 500, y: start.y } });
 
     expect(state.player.pos.x).toBeCloseTo(start.x + 250, 5);
     expect(state.player.pos.y).toBeCloseTo(start.y, 5);
@@ -598,7 +611,7 @@ describe('F Blink & C Practice Cooldown Reset', () => {
 
     // Second blink is blocked while on cooldown.
     const before = { ...state.player.pos };
-    applyCommand(state, { type: 'blink', worldPos: { x: 500, y: 700 } });
+    applyCommand(state, { type: 'blink', worldPos: { x: start.x - 500, y: start.y } });
     expect(state.player.pos).toEqual(before);
     expect(drainEvents(state).some((e) => e.type === 'blink')).toBe(false);
   });
@@ -691,9 +704,9 @@ describe('D-009 enemy aggro chase, contact pressure & fireballs', () => {
       hp: 900,
       strafeSpeed: 0.8,
     });
-    // Stationary dummy also 400px away (outside the moving dummy's lane).
+    // Stationary dummy also 300px away (outside the moving dummy's lane).
     const stationary = spawnDummy(state, {
-      pos: { x: playerPos.x, y: playerPos.y + 400 },
+      pos: { x: playerPos.x, y: playerPos.y + 300 },
       hp: 900,
       strafeSpeed: 0,
     });
@@ -714,7 +727,7 @@ describe('D-009 enemy aggro chase, contact pressure & fireballs', () => {
     expect(movingEndDist).toBeLessThan(movingStartDist - 20);
 
     expect(stationary.pos).toEqual(stationaryHome);
-    expect(stationary.pos).toEqual({ x: playerPos.x, y: playerPos.y + 400 });
+    expect(stationary.pos).toEqual({ x: playerPos.x, y: playerPos.y + 300 });
   });
 
   it('deals 1 contact hit and knocks a moving dummy away when incoming is enabled', () => {
@@ -954,13 +967,16 @@ describe('D-010 far minion spawns & fog-of-war ambushers', () => {
     let sawFogFadeIn = false;
     let sawSpearCast = false;
     let sawSpearProjectile = false;
+    let spearSpeed: number | null = null;
 
     for (let tick = 0; tick < 600 && state.ambushers.length > 0; tick++) {
       stepSimulation(state, TICK_DT);
       const events = drainEvents(state);
       if (events.some((e) => e.type === 'spear_cast')) sawSpearCast = true;
-      if (state.projectiles.some((p) => p.kind === 'spear')) {
+      const spear = state.projectiles.find((p) => p.kind === 'spear');
+      if (spear) {
         sawSpearProjectile = true;
+        if (spearSpeed === null) spearSpeed = spear.speed;
       }
       const current = state.ambushers[0];
       if (!current) continue;
@@ -976,6 +992,10 @@ describe('D-010 far minion spawns & fog-of-war ambushers', () => {
     expect(phases.has('retreating')).toBe(true);
     expect(sawSpearCast).toBe(true);
     expect(sawSpearProjectile).toBe(true);
+    expect(spearSpeed).not.toBeNull();
+    expect(spearSpeed!).toBeGreaterThanOrEqual(330);
+    expect(spearSpeed!).toBeLessThanOrEqual(490);
+    expect(spearSpeed!).toBeLessThanOrEqual(430);
     expect(state.ambushers.length).toBe(0);
   });
 
@@ -993,9 +1013,32 @@ describe('D-010 far minion spawns & fog-of-war ambushers', () => {
       const ambusher = spawnAmbusher(state, kind, angle);
       const spawnDist = dist(ambusher.spawnPos, playerPos);
       const stopDist = dist(ambusher.stopPos, playerPos);
-      expect(spawnDist).toBeGreaterThanOrEqual(580);
-      expect(stopDist).toBeGreaterThanOrEqual(340);
+      expect(spawnDist).toBeGreaterThanOrEqual(460);
+      expect(stopDist).toBeGreaterThanOrEqual(230);
       expect(stopDist).toBeLessThan(spawnDist);
+    }
+  });
+});
+
+/* ========================================================================== *
+ * D-011 — closer on-screen ambushers, slower stalker spear & +220 hook score
+ * ========================================================================== */
+
+describe('D-011 closer on-screen ambushers', () => {
+  it('spawns center-arena dredger and stalker with stop positions 230–310px from the player', () => {
+    const cases: Array<{ kind: 'dredger' | 'stalker'; angle: number }> = [
+      { kind: 'dredger', angle: 0 },
+      { kind: 'stalker', angle: Math.PI },
+    ];
+
+    for (const { kind, angle } of cases) {
+      const state = makePractice(76);
+      const playerPos = { ...state.player.pos };
+      const ambusher = spawnAmbusher(state, kind, angle);
+      const stopDist = dist(ambusher.stopPos, playerPos);
+      expect(stopDist).toBeGreaterThanOrEqual(230);
+      expect(stopDist).toBeLessThanOrEqual(310);
+      expect(stopDist).toBeLessThan(dist(ambusher.spawnPos, playerPos));
     }
   });
 });

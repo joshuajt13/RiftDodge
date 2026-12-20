@@ -15,6 +15,8 @@ One entry per decision. Short, dated, and reversible where possible. Owner appro
 | D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest), release 0.5.0 |
 | D-009 | Compact HUD, single-screen no-scroll menu, enemy aggro chase, and fireball/flame-pillar VFX | 2026-12-19 | Completed & Verified (GPT-6.3 Astra PASS, 40/40 Vitest), release 0.6.0 |
 | D-010 | Far minion spawns, no minion HP bars, and fog-of-war ambushers (Ironclad Dredger & Mist Stalker) | 2026-12-20 | Completed & Verified (GPT-6.3 Astra PASS, 46/46 Vitest), release 0.7.0 |
+| D-011 | Closer on-screen ambushers, slower spear, no tracking lines, obvious facing cues & +points kill popup | 2026-12-20 | Completed & Verified (GPT-6.3 Astra PASS, 48/48 Vitest), release 0.8.0 |
+| D-012 | Confined pirate-harbor mid-lane (1600×820), pirate captain Vaelor with fishing hook & multi-layered deep-sea R execute SFX | 2026-12-20 | Completed & Verified (GPT-6.3 Astra PASS, 48/48 Vitest), release 0.8.0 |
 
 ## Entry format
 Each new decision uses this structure (no angle-bracket placeholders):
@@ -159,6 +161,35 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: Engine spawn logic, enemy archetypes/AI/projectiles (`grab_arm`, `spear`), renderer (minion HP bar removal, original Dredger/Stalker art and projectiles, fog-of-war entry), and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy and prior decisions (D-004–D-009) remain in force. `docs/OWNER-REQUEST.md` stays untouched.
 - Evidence: Owner directive verbatim above (2026-12-20); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
 
+## D-011 — Closer on-screen ambushers, slower spear, no tracking lines, obvious facing cues & +points kill popup
+- Date: 2026-12-20
+- Status: **Completed & Verified (2026-12-20) — GPT-6.3 Astra PASS (48/48 Vitest, typecheck/build/check-plan exit 0, zero-IP audit PASS), release 0.8.0**
+- Decider: owner
+- Context: After the D-010 (0.7.0) build, the owner reported that both ambushers (`Ironclad Dredger` & `Mist Stalker`) shoot from too far off-screen, that `Mist Stalker`'s spear is too fast to react to, that their dashed aim/tracking lines are unhelpful/visual clutter, and that the `'1-SHOT!'` floating callout on minion kills should instead show the points gained.
+- Decision: Owner directive, verbatim: > "Move both ambushers (Ironclad Dredger & Mist Stalker) closer on-screen before shooting (stopPos ~240–300px from player, spawn ~520–600px). Slow Mist Stalker's spear projectile (~41% slower: base 390). Remove both ambushers' dashed aim/tracking lines and make their facing direction very obvious via silhouette, weapon orientation, and short forward foot chevron. Remove the '1-SHOT!' floating callout on minion kills and replace it with +{points} gained (e.g. '+220')."
+  - **Closer ambushers:** both ambushers move closer on-screen before shooting — `stopPos` ~240–300px from the player, spawn ~520–600px away.
+  - **Slower Mist Stalker spear:** spear projectile base speed reduced ~41% to `390`.
+  - **No tracking lines, obvious facing:** remove both ambushers' dashed aim/tracking lines; make facing direction very obvious via silhouette, weapon orientation, and a short forward foot chevron.
+  - **`+{points}` kill popup:** remove the `'1-SHOT!'` floating callout on minion kills and replace it with the points gained, e.g. `'+220'`.
+  - **Explicit D-002 compliance:** all ambusher visuals, facing cues, weapon orientation, and chevron markers remain 100% original procedural art — zero copied League of Legends, Riot Games, Blitzcrank, Nidalee, or other IP assets, names, icons, fonts, animations, or audio.
+- Alternatives: Moving ambushers closer without adjusting spawn distance (rejected — spawn would appear on-screen/too close). Removing tracking lines without adding clear facing cues (rejected — player needs readable facing/aim direction). Keeping the `'1-SHOT!'` callout (rejected — owner asked for `+{points}` feedback).
+- Consequences: Engine ambusher positioning (`stopPos`, spawn range) and spear base speed, renderer ambusher facing cues (silhouette, weapon orientation, forward foot chevron) with dashed tracking lines removed, kill-popup text (`+{points}` replacing `'1-SHOT!'`), and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy and prior decisions (D-004–D-010) remain in force. `docs/OWNER-REQUEST.md` stays untouched.
+- Evidence: Owner directive verbatim above (2026-12-20); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
+
+## D-012 — Confined pirate-harbor mid-lane (1600×820), pirate captain Vaelor with fishing hook & multi-layered deep-sea R execute SFX
+- Date: 2026-12-20
+- Status: **Completed & Verified (2026-12-20) — GPT-6.3 Astra PASS (48/48 Vitest, typecheck/build/check-plan exit 0, zero-IP audit PASS), release 0.8.0**
+- Decider: owner
+- Context: After the D-010 (0.7.0) build, the owner asked for a tighter map focused on a single mid lane styled like a pirate-harbor/Swimmer's-Rift-flavored arena, a more pirate-like main character wielding a fishing hook, and a dramatic multi-layered deep-sea execution sound effect for R.
+- Decision: Owner directive, verbatim: > "also lets confine the map to just a midlane and redesign it to look more similarly to summoners rift but bilgewater themed. make the main character look more like a pirate with a fishing hook. also lets add a sick execution sound effect similar to pyke ult for the R"
+  - **Confined pirate-harbor mid-lane arena (1600×820):** restrict the playable arena to a single mid lane, redesigned to evoke a naval-harbor lane (harbor walls, wharf/plank border, sea-green river/water edges) via 100% original procedural art. All ambusher/minion spawn and movement bounds respect the confined arena.
+  - **Pirate captain Vaelor with fishing hook:** rework the champion render to read as an original pirate captain — tricorn/bicorne hat, coat, and a held fishing hook/gaff — with matching original animations/shadows while keeping the grounded walking presentation and Q/W/E/R kit unchanged.
+  - **Multi-layered deep-sea R execute SFX:** add a dramatic synthesized Web Audio execution cue for `Deep X Execute` — e.g. low sub-bass drop, wet spectral whoosh, metallic hook-blade shimmer, and a resonant tail — 100% original synthesis.
+  - **Explicit D-002 compliance:** all visuals, animations, names, and audio remain 100% original procedural Canvas art and synthesized Web Audio. Summoner's Rift, Bilgewater, and Pyke are mechanical/mood inspiration only — zero copied League of Legends / Riot Games assets, names, icons, fonts, animations, or audio.
+- Alternatives: Copying Summoner's Rift/Bilgewater/Pyke art or sound files (rejected — violates D-002 zero-IP policy). Keeping the full-size arena and merely recoloring (rejected — owner asked to confine the map to a single mid lane). Cosmetic-only sound tweak (rejected — owner asked for a dramatic multi-layered execution effect).
+- Consequences: Arena dimensions/bounds (`1600×820` mid-lane), spawn/bounds logic, terrain rendering, champion art/animation, R execute audio synthesis, and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy and prior decisions (D-004–D-011) remain in force. `docs/OWNER-REQUEST.md` stays untouched.
+- Evidence: Owner directive verbatim above (2026-12-20); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
@@ -170,4 +201,6 @@ Each new decision uses this structure (no angle-bracket placeholders):
 | D-008 | Tier 1 boots speed recalibration (220 MS) & Q near-instant (0.18s) insta-kill bolt | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 36/36 Vitest, release 0.5.0) | Owner |
 | D-009 | Compact HUD, single-screen no-scroll menu, enemy aggro chase, fiery `aoe_ring` flame pillars & blazing fireball `bolt` (100% original per D-002) | Resolved — **Approved (2026-12-19)**; Completed & Verified (GPT-6.3 Astra PASS, 40/40 Vitest, release 0.6.0) | Owner |
 | D-010 | Far minion spawns, no minion HP bars, fog-of-war ambushers Ironclad Dredger (`grab_arm`) & Mist Stalker (`spear`) (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 46/46 Vitest, release 0.7.0) | Owner |
+| D-011 | Closer on-screen ambushers (`stopPos` ~240–300px, spawn ~520–600px), slower Mist Stalker spear (base `390`), no dashed tracking lines + obvious facing cues (silhouette, weapon orientation, forward foot chevron), `+{points}` kill popup replacing `'1-SHOT!'` (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 48/48 Vitest, release 0.8.0) | Owner |
+| D-012 | Confined pirate-harbor mid-lane arena (1600×820), pirate captain Vaelor with fishing hook, and multi-layered deep-sea R execute SFX (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 48/48 Vitest, release 0.8.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

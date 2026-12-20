@@ -127,7 +127,7 @@ export class SfxEngine {
           (resumed as Promise<void>).catch(() => {});
         }
       }
-      this.synthesize(ctx, event.type);
+      this.synthesize(ctx, event.type, event.value);
     } catch {
       // Audio must never break gameplay.
     }
@@ -297,7 +297,7 @@ export class SfxEngine {
     };
   }
 
-  private synthesize(ctx: AudioContext, type: GameEventType): void {
+  private synthesize(ctx: AudioContext, type: GameEventType, value?: number): void {
     switch (type) {
       case 'move_click': {
         // Very soft, low-key ground click tick.
@@ -677,76 +677,173 @@ export class SfxEngine {
       }
 
       case 'r_execute': {
-        // Iconic deep abyssal sub-chord with a bright execution chime.
+        // D-012 Sick Deep-Sea Execution Sound Effect.
+        // 100% original procedural synthesis: layered deep-sea execution sting.
+        // Chain-tier pitch lift for multi-execute chains (500 / 1000 / 1500+).
+        const chainValue = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+        const tier = Math.min(3, Math.max(0, Math.floor(chainValue / 500)));
+        const lift = Math.pow(2, tier / 12);
+
+        // --- Layer 1: Deep Abyssal Sub-Bass Drop (150Hz -> 34Hz over 0.55s) ---
         this.tone(ctx, {
           type: 'sine',
-          freq: 55,
-          endFreq: 41,
-          duration: 0.95,
-          gain: 0.27,
-          attack: 0.006,
-        });
-        this.tone(ctx, {
-          type: 'sine',
-          freq: 82.4,
-          duration: 0.88,
-          gain: 0.16,
-          attack: 0.008,
-          detune: -6,
-        });
-        this.tone(ctx, {
-          type: 'sine',
-          freq: 110,
-          duration: 0.8,
-          gain: 0.13,
-          attack: 0.01,
-          detune: 4,
+          freq: 150,
+          endFreq: 34,
+          duration: 0.55,
+          gain: 0.24,
+          attack: 0.004,
         });
         this.tone(ctx, {
           type: 'triangle',
-          freq: 146.8,
-          duration: 0.72,
+          freq: 150,
+          endFreq: 34,
+          duration: 0.55,
+          gain: 0.1,
+          attack: 0.004,
+          detune: -4,
+          filterType: 'lowpass',
+          filterFreq: 420,
+          filterEndFreq: 120,
+          filterQ: 1.2,
+        });
+        // Sub tail so the drop still rumbles under the bell decay.
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 34,
+          endFreq: 28,
+          duration: 0.5,
           gain: 0.09,
+          attack: 0.02,
+          delay: 0.42,
+        });
+
+        // --- Layer 2: Haunted Underwater Bell / Brass Foghorn Chord (1.15s tail) ---
+        // Inharmonic metallic bell partials: 110, 155.56 (Eb3), 220, 311.13 + upper 622 / 880.
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 110 * lift,
+          duration: 1.15,
+          gain: 0.13,
+          attack: 0.008,
+        });
+        this.tone(ctx, {
+          type: 'triangle',
+          freq: 155.56 * lift,
+          duration: 1.1,
+          gain: 0.085,
+          attack: 0.01,
+          detune: -7,
+        });
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 220 * lift,
+          duration: 1.0,
+          gain: 0.065,
           attack: 0.012,
+          detune: 5,
+        });
+        this.tone(ctx, {
+          type: 'triangle',
+          freq: 311.13 * lift,
+          duration: 0.92,
+          gain: 0.05,
+          attack: 0.012,
+          detune: -4,
+          delay: 0.01,
+        });
+        // Metallic upper partials give the bell its haunted shimmer.
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 622 * lift,
+          duration: 0.62,
+          gain: 0.028,
+          attack: 0.006,
+          delay: 0.012,
+          detune: 8,
+        });
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 880 * lift,
+          duration: 0.46,
+          gain: 0.022,
+          attack: 0.006,
+          delay: 0.02,
+          detune: -9,
+        });
+        // Low-pass brass foghorn swell underneath the bell.
+        this.tone(ctx, {
+          type: 'sawtooth',
+          freq: 110 * lift,
+          duration: 1.0,
+          gain: 0.055,
+          attack: 0.05,
           delay: 0.015,
+          filterType: 'lowpass',
+          filterFreq: 560,
+          filterEndFreq: 220,
+          filterQ: 2.2,
         });
         this.tone(ctx, {
           type: 'sawtooth',
-          freq: 220,
-          endFreq: 110,
-          duration: 0.48,
-          gain: 0.065,
-          attack: 0.01,
-          delay: 0.02,
+          freq: 155.56 * lift,
+          duration: 0.86,
+          gain: 0.042,
+          attack: 0.055,
+          delay: 0.025,
+          detune: 6,
           filterType: 'lowpass',
-          filterFreq: 720,
-          filterEndFreq: 220,
-          filterQ: 1.4,
+          filterFreq: 680,
+          filterEndFreq: 260,
+          filterQ: 2,
         });
-        // Original high chime answering the sub-chord.
-        this.tone(ctx, {
-          type: 'sine',
-          freq: 880,
-          duration: 0.42,
-          gain: 0.075,
-          attack: 0.004,
-          delay: 0.07,
-        });
-        this.tone(ctx, {
-          type: 'sine',
-          freq: 1318.5,
-          duration: 0.36,
-          gain: 0.05,
-          attack: 0.004,
-          delay: 0.11,
+
+        // --- Layer 3: Razor X-Slash Whip + Shimmering Kill Chime ---
+        // Cross-slash bandpass noise burst on impact (0.09s).
+        this.noise(ctx, {
+          duration: 0.09,
+          gain: 0.13,
+          attack: 0.002,
+          filterType: 'bandpass',
+          filterFreq: 3600,
+          filterEndFreq: 7200,
+          filterQ: 2.2,
         });
         this.noise(ctx, {
-          duration: 0.4,
-          gain: 0.1,
-          attack: 0.01,
-          filterType: 'lowpass',
-          filterFreq: 1300,
-          filterEndFreq: 200,
+          duration: 0.08,
+          gain: 0.085,
+          attack: 0.002,
+          delay: 0.022,
+          filterType: 'bandpass',
+          filterFreq: 5600,
+          filterEndFreq: 2600,
+          filterQ: 2.4,
+        });
+        // Bright shimmering kill chime (E6 + B6 + E7) cutting through at +0.04s.
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 1318.5 * lift,
+          duration: 0.44,
+          gain: 0.055,
+          attack: 0.003,
+          delay: 0.04,
+        });
+        this.tone(ctx, {
+          type: 'sine',
+          freq: 1975.5 * lift,
+          duration: 0.38,
+          gain: 0.04,
+          attack: 0.003,
+          delay: 0.048,
+          detune: 5,
+        });
+        this.tone(ctx, {
+          type: 'triangle',
+          freq: 2637 * lift,
+          duration: 0.3,
+          gain: 0.028,
+          attack: 0.003,
+          delay: 0.056,
+          detune: -4,
         });
         break;
       }

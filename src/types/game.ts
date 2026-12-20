@@ -22,9 +22,9 @@ export interface Vec2 {
 export const TICK_RATE = 60;
 export const TICK_DT = 1 / TICK_RATE;
 
-/** Default arena dimensions in world units (pixels at 1x camera zoom). */
-export const ARENA_WIDTH = 2200;
-export const ARENA_HEIGHT = 1400;
+/** Default arena dimensions in world units (pixels at 1x camera zoom) — confined pirate-harbor mid-lane corridor (1600×820). */
+export const ARENA_WIDTH = 1600;
+export const ARENA_HEIGHT = 820;
 
 /** Tier 1 boots movement speed baseline in world units per second — calibrated to true League Tier 1 boots pacing (~38% slower than 355) for the 30px-diameter champion canvas: 220 world px/s. */
 export const TIER1_BOOTS_SPEED = 220;

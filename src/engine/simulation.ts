@@ -871,7 +871,7 @@ function updateHarpoons(state: GameState, dt: number): void {
         type: 'q_hook_hit',
         pos: { ...dummy.pos },
         angle: harpoon.angle,
-        value: lethalDamage,
+        value: HOOK_SCORE,
       });
 
       harpoon.hitTargetId = dummy.id;
