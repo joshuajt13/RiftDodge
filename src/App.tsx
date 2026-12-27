@@ -26,6 +26,20 @@ import { MainMenu } from './components/MainMenu';
 import { Hud } from './components/Hud';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { GameOverModal } from './components/GameOverModal';
+import { QiyanaTrainerView } from './components/QiyanaTrainerView';
+
+export type ActiveApp = 'riftdodge' | 'qiyana';
+
+/** Resolve the active app from a URL hash. `#qiyana` opens the trainer; anything else opens RiftDodge. */
+export function resolveAppFromHash(hash: string): ActiveApp {
+  const normalized = hash.replace(/^#/, '').trim().toLowerCase();
+  return normalized === 'qiyana' ? 'qiyana' : 'riftdodge';
+}
+
+/** Canonical URL hash for each app entry point. */
+export function appToHash(app: ActiveApp): string {
+  return app === 'qiyana' ? '#qiyana' : '#riftdodge';
+}
 
 function makeMenuState(mode: GameModeId, difficulty: DifficultyId): GameState {
   const s = createGameState(mode, difficulty);
@@ -33,7 +47,11 @@ function makeMenuState(mode: GameModeId, difficulty: DifficultyId): GameState {
   return s;
 }
 
-export default function App() {
+interface RiftDodgeAppProps {
+  onOpenQiyana: () => void;
+}
+
+function RiftDodgeApp({ onOpenQiyana }: RiftDodgeAppProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [settings, setSettings] = useState<MouseSettings>(() => loadSettings());
   const [highScores, setHighScores] = useState<HighScoreEntry[]>(() => loadHighScores());
@@ -280,6 +298,11 @@ export default function App() {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
       document.removeEventListener('pointerlockchange', onLockChange);
+      try {
+        document.exitPointerLock?.();
+      } catch {
+        /* ignore */
+      }
       input.destroy();
       inputRef.current = null;
     };
@@ -353,6 +376,7 @@ export default function App() {
           onSelectDifficulty={setDifficulty}
           onStart={() => startRun(mode, difficulty)}
           onOpenSettings={openSettings}
+          onOpenQiyana={onOpenQiyana}
         />
       )}
       {phase !== 'menu' && (
@@ -397,4 +421,35 @@ export default function App() {
       />
     </div>
   );
+}
+
+export default function App() {
+  const [activeApp, setActiveApp] = useState<ActiveApp>(() =>
+    typeof window === 'undefined' ? 'riftdodge' : resolveAppFromHash(window.location.hash),
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveApp(resolveAppFromHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const switchApp = useCallback((next: ActiveApp) => {
+    setActiveApp(next);
+    const nextHash = appToHash(next);
+    if (typeof window !== 'undefined' && window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }, []);
+
+  const openQiyana = useCallback(() => switchApp('qiyana'), [switchApp]);
+  const backToRiftDodge = useCallback(() => switchApp('riftdodge'), [switchApp]);
+
+  if (activeApp === 'qiyana') {
+    return <QiyanaTrainerView onBack={backToRiftDodge} />;
+  }
+
+  return <RiftDodgeApp onOpenQiyana={openQiyana} />;
 }

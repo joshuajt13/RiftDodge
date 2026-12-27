@@ -190,6 +190,19 @@ Each new decision uses this structure (no angle-bracket placeholders):
 - Consequences: Arena dimensions/bounds (`1600×820` mid-lane), spawn/bounds logic, terrain rendering, champion art/animation, R execute audio synthesis, and headless tests must be updated; independent review required before handoff. D-002 zero-IP policy and prior decisions (D-004–D-011) remain in force. `docs/OWNER-REQUEST.md` stays untouched.
 - Evidence: Owner directive verbatim above (2026-12-20); `docs/DECISIONS.md` D-002; `docs/HANDOFF.md`; `plan.md`.
 
+## D-013 — Integrate `qiyana-combo-trainer` as-is into RiftDodge (release 0.9.0)
+- Date: 2026-12-27
+- Status: **Completed & Verified (2026-12-27) — Ticket Reviewer APPROVED (typecheck exit 0, 88/88 Vitest, build exit 0, `check-plan.py` exit 0), release 0.9.0**
+- Decider: owner
+- Context: The owner directed integrating the existing original `qiyana-combo-trainer` into RiftDodge as a playable trainer within the same deployed app, then commit and push it for GitHub Pages playtest.
+- Decision: Owner approval (2026-12-27) to integrate `qiyana-combo-trainer` into RiftDodge as-is and push to `origin/main` for GitHub Pages playtest.
+  - **As-is integration:** import the trainer under `src/qiyana/` (sim, render, input, audio, UI) and expose it through `src/components/QiyanaTrainerView.tsx`, mounted via the `#qiyana` hash route and a Main Menu launcher button, with a `Back to RiftDodge` return button.
+  - **Scoped D-002 exception:** the `Qiyana` name (and the imported trainer's existing content) is permitted for this trainer as a documented scoped exception to the D-002 zero-IP policy; all other RiftDodge content remains 100% original.
+  - **Release 0.9.0:** verified by Ticket Reviewer `APPROVED` (typecheck exit 0, 88/88 Vitest, build exit 0, `check-plan.py` exit 0); commit `D-013: Integrate Qiyana Combo Trainer (0.9.0)` and push to `origin/main`.
+- Alternatives: Rebuilding/renaming the trainer from scratch (rejected — owner asked for it as-is). Treating the `Qiyana` name as a full D-002 repeal (rejected — exception is scoped to this trainer only).
+- Consequences: `src/qiyana/`, `src/components/QiyanaTrainerView.tsx`, `src/App.tsx`, `src/components/MainMenu.tsx`, and tests (`tests/qiyana-sim.test.ts`, `tests/qiyana-integration.test.ts`) ship in RiftDodge 0.9.0. D-001–D-012 otherwise remain in force; `docs/OWNER-REQUEST.md` stays untouched.
+- Evidence: Owner approval (2026-12-27) to commit and push the already-verified Qiyana Combo Trainer integration; Ticket Reviewer APPROVED; `docs/HANDOFF.md`; `plan.md`.
+
 ## Open decisions
 | ID | Question | Needed by | Owner |
 | --- | --- | --- | --- |
@@ -203,4 +216,5 @@ Each new decision uses this structure (no angle-bracket placeholders):
 | D-010 | Far minion spawns, no minion HP bars, fog-of-war ambushers Ironclad Dredger (`grab_arm`) & Mist Stalker (`spear`) (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 46/46 Vitest, release 0.7.0) | Owner |
 | D-011 | Closer on-screen ambushers (`stopPos` ~240–300px, spawn ~520–600px), slower Mist Stalker spear (base `390`), no dashed tracking lines + obvious facing cues (silhouette, weapon orientation, forward foot chevron), `+{points}` kill popup replacing `'1-SHOT!'` (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 48/48 Vitest, release 0.8.0) | Owner |
 | D-012 | Confined pirate-harbor mid-lane arena (1600×820), pirate captain Vaelor with fishing hook, and multi-layered deep-sea R execute SFX (100% original per D-002) | Resolved — **Approved (2026-12-20)**; Completed & Verified (GPT-6.3 Astra PASS, 48/48 Vitest, release 0.8.0) | Owner |
+| D-013 | Integrate `qiyana-combo-trainer` as-is into RiftDodge (`#qiyana` route, Main Menu launcher, `Back to RiftDodge`), `Qiyana` name scoped exception to D-002 for this trainer, push `origin/main` for GitHub Pages playtest | Resolved — **Approved (2026-12-27)**; Completed & Verified (Ticket Reviewer APPROVED, 88/88 Vitest, release 0.9.0) | Owner |
 | M2/M3 scope | Which extension slots (additional champions, replay, custom drills) to prioritize after M1? | After M1 playtest | Owner |

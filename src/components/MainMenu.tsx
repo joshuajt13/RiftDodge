@@ -22,6 +22,8 @@ export interface MainMenuProps {
   onSelectDifficulty: (d: DifficultyId) => void;
   onStart: () => void;
   onOpenSettings: () => void;
+  /** Switches to the Qiyana Combo Trainer experience. */
+  onOpenQiyana?: () => void;
   /** Legacy (single-champion roster): accepted and ignored for compatibility. */
   selectedCharacter?: unknown;
   onSelectCharacter?: (c: never) => void;
@@ -42,7 +44,7 @@ const MODE_CARDS: Record<GameModeId, { title: string; blurb: string }> = {
 };
 
 export function MainMenu(props: MainMenuProps) {
-  const { selectedMode, selectedDifficulty, highScores, settings, onSelectMode, onSelectDifficulty, onStart, onOpenSettings } =
+  const { selectedMode, selectedDifficulty, highScores, settings, onSelectMode, onSelectDifficulty, onStart, onOpenSettings, onOpenQiyana } =
     props;
   const kb = settings.keybinds;
   const c = VAELOR_CHAMPION;
@@ -217,6 +219,81 @@ export function MainMenu(props: MainMenuProps) {
           </div>
         </div>
       </section>
+
+      {onOpenQiyana && (
+        <section>
+          <button
+            type="button"
+            data-testid="launch-qiyana-trainer"
+            onClick={onOpenQiyana}
+            className="dt-panel"
+            aria-label="Open Qiyana Combo Trainer"
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              padding: '9px 14px',
+              textAlign: 'left',
+              borderColor: 'rgba(232,185,84,.42)',
+              background:
+                'linear-gradient(100deg, rgba(232,185,84,.15), rgba(9,28,30,.94) 42%, rgba(46,242,178,.12))',
+              boxShadow: '0 0 26px rgba(232,185,84,.12), inset 0 1px 0 rgba(255,255,255,.05)',
+              transition: 'border-color .2s, box-shadow .2s, transform .2s',
+            }}
+          >
+            <span
+              className="dt-display"
+              style={{
+                width: 34,
+                height: 34,
+                flexShrink: 0,
+                display: 'grid',
+                placeItems: 'center',
+                clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)',
+                background: 'linear-gradient(160deg, #e8b954, #7a4d12)',
+                color: '#04100e',
+                fontWeight: 700,
+                fontSize: 15,
+              }}
+            >
+              Q
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div
+                className="dt-display"
+                style={{ fontSize: 16, fontWeight: 700, letterSpacing: '0.14em', color: '#e8b954' }}
+              >
+                Qiyana Combo Trainer
+              </div>
+              <div
+                className="dt-mono"
+                style={{ fontSize: 10, letterSpacing: '0.07em', color: 'var(--dt-text-muted)', marginTop: 2 }}
+              >
+                Elements · Animation Cancels · Flash Combos
+              </div>
+            </div>
+            <span
+              className="dt-display"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '5px 12px',
+                borderRadius: 8,
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.12em',
+                color: '#2ef2b2',
+                border: '1px solid rgba(46,242,178,.42)',
+                background: 'rgba(46,242,178,.10)',
+              }}
+            >
+              LAUNCH
+            </span>
+          </button>
+        </section>
+      )}
 
       <section>
         <h2 className="dt-display" style={sectionTitle}>
