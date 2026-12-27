@@ -12,8 +12,10 @@
  *  - Catches W_REJECTED / NO_TERRAIN_UNDER_CURSOR to trigger canvas red-X miss
  *    feedback (1.2 s) plus a toast with the exact miss distance.
  *  - Shows the post-attempt diagnostics report on status -> 'passed' | 'failed'.
- *  - Instant Tab/Space retry (routed through InputManager), window resize, pause
+ *  - Instant Tab retry (routed through InputManager), window resize, pause
  *    while the settings modal is open.
+ *  - League camera controls (Y lock/free, hold Space to center, edge-pan, wheel
+ *    zoom) and interactive bottom-right SR minimap (LMB pan / RMB move).
  */
 
 import './ui/styles.css';
@@ -180,7 +182,9 @@ export function mountQiyanaTrainer(
   sfx.setMuted(muted);
 
   let aimIndicator: AimIndicator | null = null;
+  let activeIndicator: 'Q' | 'W' | 'E' | 'R' | null = null;
   let terrainMissFeedback: TerrainMissFeedback | null = null;
+  let lastPointerClient: { x: number; y: number } | null = null;
 
   let processedEventCount = 0;
   let lastStateRef: SimState | null = null;
@@ -207,6 +211,18 @@ export function mountQiyanaTrainer(
     onGhostHintsToggle: (enabled) => {
       ghostHintsEnabled = enabled;
       hud.setGhostHints(enabled);
+    },
+    onToggleCameraLock: () => {
+      const mode = renderer.camera.toggleLock();
+      hud.setCameraMode(mode);
+    },
+    onToggleTurretRanges: () => {
+      updateKeybinds({ ...keybinds, showTurretRanges: !keybinds.showTurretRanges });
+    },
+    onBootsTierChange: (tier) => {
+      engine.setBootsTier(tier);
+      hud.setBootsTier(tier);
+      settings.refresh();
     },
     onMuteToggle: (nextMuted) => setMuted(nextMuted),
     onOpenSettings: () => settings.open(),
@@ -253,11 +269,11 @@ export function mountQiyanaTrainer(
   const settings = new SettingsPanel({
     container,
     getKeybinds: () => keybinds,
-    onKeybindsChange: (cfg) => {
-      keybinds = cfg;
-      saveKeybinds(cfg);
-      inputManager.setKeybinds(cfg);
-      hud.setKeybinds(cfg);
+    onKeybindsChange: (cfg) => updateKeybinds(cfg),
+    getBootsTier: () => engine.getBootsTier(),
+    onBootsTierChange: (tier) => {
+      engine.setBootsTier(tier);
+      hud.setBootsTier(tier);
     },
     onOpenChange: (open) => {
       if (destroyed) return;
@@ -265,6 +281,7 @@ export function mountQiyanaTrainer(
       inputManager.setEnabled(!open);
       if (open) {
         aimIndicator = null;
+        activeIndicator = null;
       } else {
         accumulator = 0;
         lastFrame = performance.now();
@@ -281,6 +298,32 @@ export function mountQiyanaTrainer(
     onRetry: () => requestRetry(),
     onAimIndicatorChange: (indicator) => {
       aimIndicator = indicator ? { action: indicator.action, cursorWorld: { ...indicator.cursorWorld } } : null;
+      activeIndicator = indicator ? indicator.action : null;
+    },
+    onIndicatorChange: (ability) => {
+      activeIndicator = ability;
+    },
+    onSpaceCameraChange: (held) => renderer.camera.setSpaceHeld(held),
+    onToggleCameraLock: () => {
+      const mode = renderer.camera.toggleLock();
+      hud.setCameraMode(mode);
+    },
+    onZoomWheel: (deltaY) => renderer.camera.adjustZoom(deltaY),
+    onPointerClientMove: (clientX, clientY) => {
+      lastPointerClient = { x: clientX, y: clientY };
+    },
+    minimapHitTest: (clientX, clientY) => renderer.minimapHitTest(clientX, clientY),
+    onMinimapPan: (clientX, clientY) => {
+      const world = renderer.minimapClientToWorld(clientX, clientY);
+      if (!world) return;
+      renderer.camera.setMode('free');
+      renderer.camera.centerOn(world);
+      hud.setCameraMode('free');
+    },
+    onMinimapMoveCommand: (clientX, clientY) => {
+      const world = renderer.minimapClientToWorld(clientX, clientY);
+      if (!world) return;
+      handleCommand({ action: 'move', cursor: world, timeMs: engine.state.timeMs });
     },
   });
 
@@ -292,12 +335,21 @@ export function mountQiyanaTrainer(
     return currentMode === 'guided' ? tempo : 1;
   }
 
+  function updateKeybinds(next: KeybindConfig): void {
+    keybinds = next;
+    saveKeybinds(next);
+    inputManager.setKeybinds(next);
+    hud.setKeybinds(next);
+    hud.setTurretRanges(next.showTurretRanges);
+  }
+
   function applyModeChrome(): void {
     hud.setMode(currentMode);
     hud.setTempo(getEffectiveTempo());
     hud.setGhostHints(ghostHintsEnabled);
     hud.setMuted(muted);
     hud.setKeybinds(keybinds);
+    hud.setTurretRanges(keybinds.showTurretRanges);
     hud.setDrill(engine.getDrill());
     hud.setSelectedDrill(currentMode === 'sandbox' ? null : lastDrillId);
     accumulator = 0;
@@ -309,11 +361,25 @@ export function mountQiyanaTrainer(
     hud.clearTicker();
     terrainMissFeedback = null;
     aimIndicator = null;
+    activeIndicator = null;
     processedEventCount = 0;
     lastStateRef = engine.state;
     lastStatus = engine.state.status;
     accumulator = 0;
     lastFrame = performance.now();
+
+    // Auto-frame the 1:1 SR camera on every drill / sandbox load and retry.
+    const currentDrillId = currentMode === 'sandbox' ? null : lastDrillId;
+    renderer.camera.setMode('locked');
+    renderer.camera.frameDrill(
+      currentDrillId,
+      engine.state.qiyana.pos,
+      engine.state.dummy?.pos ?? null,
+    );
+    hud.setCameraMode('locked');
+    hud.setTurretRanges(keybinds.showTurretRanges);
+    hud.setBootsTier(engine.state.qiyana.bootsTier);
+
     hud.setDrill(engine.getDrill());
     hud.setSelectedDrill(currentMode === 'sandbox' ? null : lastDrillId);
     hud.update(engine.state, engine.tracker);
@@ -488,6 +554,7 @@ export function mountQiyanaTrainer(
 
     diagnostics.show(report, { inputLog: state.inputLog.slice() });
     aimIndicator = null;
+    activeIndicator = null;
 
     if (status === 'passed') {
       sfx.playDrillPass(report.grade);
@@ -507,6 +574,8 @@ export function mountQiyanaTrainer(
     const renderOptions: RenderOptions = {
       showGhostHints: state.mode === 'guided' && ghostHintsEnabled,
       showMouseTrail: true,
+      showTurretRanges: keybinds.showTurretRanges,
+      indicatorAbility: activeIndicator,
       aimIndicator: aimIndicator
         ? { action: aimIndicator.action, cursorWorld: aimIndicator.cursorWorld }
         : null,
@@ -548,6 +617,19 @@ export function mountQiyanaTrainer(
       checkAttemptEnd();
     }
 
+    const isModalOpen = settingsOpen || diagnostics.isOpen();
+    const isPointerOverMinimap =
+      !isModalOpen &&
+      lastPointerClient !== null &&
+      renderer.minimapHitTest(lastPointerClient.x, lastPointerClient.y);
+    renderer.camera.update(
+      dt,
+      engine.state.qiyana.pos,
+      lastPointerClient,
+      keybinds.edgePanSpeed,
+      isModalOpen || isPointerOverMinimap,
+    );
+
     render();
     hud.update(engine.state, engine.tracker);
   }
@@ -561,6 +643,14 @@ export function mountQiyanaTrainer(
     () => {
       if (destroyed) return;
       renderer.resize();
+    },
+    { signal },
+  );
+
+  canvas.addEventListener(
+    'pointerleave',
+    () => {
+      lastPointerClient = null;
     },
     { signal },
   );
@@ -616,6 +706,8 @@ export function mountQiyanaTrainer(
     destroyed = true;
 
     cancelAnimationFrame(rafId);
+    lastPointerClient = null;
+    activeIndicator = null;
 
     // Remove every listener registered during boot (window/document/back button).
     listenerController.abort();

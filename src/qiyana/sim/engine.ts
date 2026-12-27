@@ -4,12 +4,12 @@
  */
 
 import {
+  LANE_NX,
+  LANE_NY,
   SIM_DT,
   TERRAIN_ZONES,
-  cross,
   distance,
-  normalize,
-  v2,
+  stToWorld,
 } from './arena';
 import {
   buildTracker,
@@ -46,6 +46,7 @@ import {
 } from './drills';
 import type {
   AttemptTracker,
+  BootsTier,
   DamageOptions,
   DrillDef,
   DrillMode,
@@ -72,11 +73,14 @@ export interface SandboxOptions {
   seed?: number;
   profile?: 'pre6' | 'lv6';
   startElement?: 'none' | 'rock' | 'ice' | 'grass';
+  bootsTier?: BootsTier;
   maxHp?: number;
   dummyBehavior?: 'stationary' | 'strafe' | 'chase';
   startPos?: Vec2;
   dummyPos?: Vec2;
 }
+
+export type SandboxConfig = SandboxOptions;
 
 function angleBetweenDeg(a: Vec2, b: Vec2): number {
   const la = Math.hypot(a.x, a.y);
@@ -126,7 +130,7 @@ export class QiyanaSimEngine {
 
   private createEmptyState(): SimState {
     const drill: DrillDef = getDrillById(1)!;
-    const qiyana = createChampion(drill.profile, 'none', drill.qiyanaStart);
+    const qiyana = createChampion(drill.profile, 'none', drill.qiyanaStart, drill.bootsTier);
     return {
       time: 0,
       timeMs: 0,
@@ -144,6 +148,7 @@ export class QiyanaSimEngine {
       projectiles: [],
       visualEffects: [],
       stealthCanopies: [],
+      wSiphon: null,
       terrain: TERRAIN_ZONES,
       events: [],
       completedStepIds: [],
@@ -241,7 +246,7 @@ export class QiyanaSimEngine {
     this.mode = mode ?? this.mode;
     this.seed = seed ?? this.seed;
 
-    const qiyana = createChampion(drill.profile, drill.startElement, drill.qiyanaStart);
+    const qiyana = createChampion(drill.profile, drill.startElement, drill.qiyanaStart, drill.bootsTier);
     refreshChampionStats(qiyana);
     const dummy = drill.dummy
       ? createDummy('dummy_1', drill.dummy.pos, drill.dummy.maxHp, drill.dummy.hp ?? drill.dummy.maxHp, drill.dummy.behavior)
@@ -280,6 +285,7 @@ export class QiyanaSimEngine {
       projectiles: [],
       visualEffects: [],
       stealthCanopies: [],
+      wSiphon: null,
       terrain: TERRAIN_ZONES,
       events: [],
       completedStepIds: [],
@@ -299,15 +305,20 @@ export class QiyanaSimEngine {
     this.mode = 'sandbox';
     this.seed = options.seed ?? this.seed;
 
-    const startPos = options.startPos ?? v2(0, 0);
-    const dummyPos = options.dummyPos ?? v2(190, -90);
-    const qiyana = createChampion(options.profile ?? 'pre6', options.startElement ?? 'none', startPos);
+    const startPos = options.startPos ?? stToWorld(0, 0);
+    const dummyPos = options.dummyPos ?? stToWorld(360, -220);
+    const qiyana = createChampion(
+      options.profile ?? 'pre6',
+      options.startElement ?? 'none',
+      startPos,
+      options.bootsTier,
+    );
     refreshChampionStats(qiyana);
     const maxHp = options.maxHp ?? 1200;
     let behavior: DrillDef['dummy'] extends undefined ? never : NonNullable<DrillDef['dummy']>['behavior'];
     switch (options.dummyBehavior) {
       case 'strafe':
-        behavior = { type: 'strafe', speed: 320, dir: { x: 3 / Math.sqrt(34), y: 5 / Math.sqrt(34) }, bounds: 280 };
+        behavior = { type: 'strafe', speed: 320, dir: { x: LANE_NX, y: LANE_NY }, bounds: 280 };
         break;
       case 'chase':
         behavior = { type: 'chase', speed: 340, stopDistance: 95 };
@@ -336,6 +347,7 @@ export class QiyanaSimEngine {
       projectiles: [],
       visualEffects: [],
       stealthCanopies: [],
+      wSiphon: null,
       terrain: TERRAIN_ZONES,
       events: [],
       completedStepIds: [],
@@ -377,10 +389,24 @@ export class QiyanaSimEngine {
         startElement: this.currentDrill.startElement,
         startPos: { ...this.currentDrill.qiyanaStart },
         dummyPos: this.currentDrill.dummy ? { ...this.currentDrill.dummy.pos } : undefined,
+        bootsTier: this.currentDrill.bootsTier,
         maxHp: this.currentDrill.dummy?.maxHp,
       };
       this.loadSandbox(opts);
     }
+  }
+
+  /** Live toggle Qiyana's boots tier (335 / 360 / 380 base MS) in any mode. */
+  public setBootsTier(tier: BootsTier): void {
+    this.state.qiyana.bootsTier = tier;
+    refreshChampionStats(this.state.qiyana);
+    if (this.mode === 'sandbox') {
+      this.sandboxOptions.bootsTier = tier;
+    }
+  }
+
+  public getBootsTier(): BootsTier {
+    return this.state.qiyana.bootsTier;
   }
 
   public setSnapRadiusOverride(value: number | undefined): void {
@@ -708,6 +734,8 @@ export class QiyanaSimEngine {
     tickCooldowns(runtime, dt);
 
     // 4) Update timed dashes / casts / AA / dummy / movement / projectiles.
+    const prevPosX = champ.pos.x;
+    const prevPosY = champ.pos.y;
     updateWDash(runtime, dt);
     updateEDash(runtime, dt);
     updateRCast(runtime, dt);
@@ -718,6 +746,10 @@ export class QiyanaSimEngine {
     updateIgnite(runtime);
     updateStealth(runtime, dt);
     refreshChampionStats(champ);
+    const dx = champ.pos.x - prevPosX;
+    const dy = champ.pos.y - prevPosY;
+    champ.velocity = dt > 1e-9 ? { x: dx / dt, y: dy / dt } : { x: 0, y: 0 };
+    champ.isMoving = dx * dx + dy * dy > 1e-8;
     updateVisualEffects(state);
 
     // 5) Evaluate drill objective/failure.

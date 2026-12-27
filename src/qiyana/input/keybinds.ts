@@ -18,8 +18,16 @@ export interface KeybindConfig {
   HYDRA: string;
   ATTACK_MOVE: string;
   STOP: string;
-  /** Instant retry (`Tab`; `Space` also retries when not typing). */
+  /** Instant retry (`Tab`; `Space` is reserved for hold-to-center camera). */
   RETRY: string;
+  /** Hold to snap/follow the camera while in Free Cam. */
+  CENTER_CAMERA: string;
+  /** Toggle Locked / Free camera mode. */
+  TOGGLE_CAM_LOCK: string;
+  /** Free-cam edge-pan speed in world units per second (clamped 800–3200). */
+  edgePanSpeed: number;
+  /** Whether turret attack range rings are always shown. */
+  showTurretRanges: boolean;
   /** When true `Q/W/E/R` preview on keydown and cast on keyup. */
   quickCastWithIndicator: boolean;
 }
@@ -36,6 +44,10 @@ export const DEFAULT_KEYBINDS: KeybindConfig = Object.freeze({
   ATTACK_MOVE: 'KeyA',
   STOP: 'KeyS',
   RETRY: 'Tab',
+  CENTER_CAMERA: 'Space',
+  TOGGLE_CAM_LOCK: 'KeyY',
+  edgePanSpeed: 1800,
+  showTurretRanges: true,
   quickCastWithIndicator: false,
 });
 
@@ -52,7 +64,17 @@ const STRING_KEYS = [
   'ATTACK_MOVE',
   'STOP',
   'RETRY',
+  'CENTER_CAMERA',
+  'TOGGLE_CAM_LOCK',
 ] as const;
+
+const EDGE_PAN_SPEED_MIN = 800;
+const EDGE_PAN_SPEED_MAX = 3200;
+
+function clampEdgePanSpeed(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_KEYBINDS.edgePanSpeed;
+  return Math.max(EDGE_PAN_SPEED_MIN, Math.min(EDGE_PAN_SPEED_MAX, Math.round(value)));
+}
 
 function cloneDefaults(): KeybindConfig {
   return { ...DEFAULT_KEYBINDS };
@@ -90,6 +112,17 @@ export function loadKeybinds(): KeybindConfig {
     if (typeof parsed.quickCastWithIndicator === 'boolean') {
       cfg.quickCastWithIndicator = parsed.quickCastWithIndicator;
     }
+    if (typeof parsed.edgePanSpeed === 'number' && Number.isFinite(parsed.edgePanSpeed)) {
+      cfg.edgePanSpeed = clampEdgePanSpeed(parsed.edgePanSpeed);
+    }
+    if (typeof parsed.showTurretRanges === 'boolean') {
+      cfg.showTurretRanges = parsed.showTurretRanges;
+    }
+    // Migration for configs saved before D-014: Space now belongs to CENTER_CAMERA,
+    // so any legacy RETRY='Space' binding migrates back to Tab.
+    if (cfg.RETRY === 'Space') {
+      cfg.RETRY = DEFAULT_KEYBINDS.RETRY;
+    }
     return cfg;
   } catch {
     return cloneDefaults();
@@ -111,7 +144,11 @@ export function saveKeybinds(cfg: KeybindConfig): void {
       HYDRA: cfg.HYDRA,
       ATTACK_MOVE: cfg.ATTACK_MOVE,
       STOP: cfg.STOP,
-      RETRY: cfg.RETRY,
+      RETRY: cfg.RETRY === 'Space' ? DEFAULT_KEYBINDS.RETRY : cfg.RETRY,
+      CENTER_CAMERA: cfg.CENTER_CAMERA,
+      TOGGLE_CAM_LOCK: cfg.TOGGLE_CAM_LOCK,
+      edgePanSpeed: clampEdgePanSpeed(cfg.edgePanSpeed),
+      showTurretRanges: !!cfg.showTurretRanges,
       quickCastWithIndicator: !!cfg.quickCastWithIndicator,
     };
     storage.setItem(STORAGE_KEY, JSON.stringify(payload));

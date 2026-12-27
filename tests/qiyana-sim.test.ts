@@ -1,22 +1,59 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARENA_MAX_X,
+  ARENA_MAX_Y,
+  ARENA_MIN_X,
+  ARENA_MIN_Y,
+  BRAZIER_ANCHORS,
+  DUMMY_RADIUS,
+  LANE_NX,
+  LANE_NY,
+  LANE_UX,
+  LANE_UY,
+  QIYANA_RADIUS,
   SIM_DT,
+  SR_MID_ORIGIN_X,
+  SR_MID_ORIGIN_Y,
   TERRAIN_ZONES,
+  TURRET_AGGRO_CENTER_DIST,
+  TURRET_ATTACK_RANGE_EDGE,
+  TURRET_RADIUS,
+  TURRET_RING_RADIUS,
   add,
   closestBoundaryPoint,
   distance,
+  distanceToPolygon,
+  distanceToZone,
   findZoneById,
   lerp,
   normalize,
   pointInPolygon,
+  pointInZone,
   queryTerrainAtPoint,
   scale,
+  srToWorld,
   stToWorld,
   sub,
+  worldToSR,
+  worldToST,
   zonesOfElement,
 } from '../src/qiyana/sim/arena';
 import { QiyanaSimEngine } from '../src/qiyana/sim/engine';
 import { DRILLS, DRILL_COUNT, getDrillById } from '../src/qiyana/sim/drills';
+import {
+  AA_EDGE_RANGE,
+  AA_EMPOWERED_BONUS_RANGE,
+  BOOTS_MS_BONUS,
+  E_DASH_DISTANCE,
+  QIYANA_BASE_MS,
+  Q_BASE_RANGE,
+  Q_ELEM_PHASE1_RANGE,
+  Q_ELEM_PHASE2_RANGE,
+  R_ROCK_PERIMETER_REACH,
+  W_SIPHON_DURATION_MS,
+  aaCenterRange,
+  createChampion,
+} from '../src/qiyana/sim/qiyana';
 import type {
   InputAction,
   SimEvent,
@@ -42,9 +79,27 @@ function pointInsideZoneNear(zone: TerrainZone, from: Vec2, inset = 12): Vec2 {
     return add(zone.center, scale(dir, Math.max(1, (zone.radius ?? 40) - inset)));
   }
   const bp = closestBoundaryPoint(from, zone);
-  const inward = normalize(sub(zone.center, bp));
-  const candidate = add(bp, scale(inward, inset));
-  if (pointInPolygon(candidate, zone.polygon)) return candidate;
+  const preferred = normalize(sub(zone.center, bp));
+  const matchesZone = (c: Vec2): boolean =>
+    pointInPolygon(c, zone.polygon) &&
+    queryTerrainAtPoint(c, c, 'guided').zoneId === zone.id;
+  // Fan inward from the closest boundary point until a point strictly inside is found.
+  for (const angleDeg of [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+    const rad = (angleDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const dir = {
+      x: preferred.x * cos - preferred.y * sin,
+      y: preferred.x * sin + preferred.y * cos,
+    };
+    const candidate = add(bp, scale(dir, inset));
+    if (matchesZone(candidate)) return candidate;
+  }
+  const distCenter = distance(bp, zone.center);
+  for (let step = 2; step <= Math.max(4, distCenter); step += 2) {
+    const candidate = add(bp, scale(preferred, Math.min(step, distCenter)));
+    if (matchesZone(candidate)) return candidate;
+  }
   return { ...zone.center };
 }
 
@@ -53,7 +108,7 @@ function nearestZoneOfElement(element: TerrainType, from: Vec2): TerrainZone {
   let best = zones[0]!;
   let bestDist = Infinity;
   for (const z of zones) {
-    const d = distance(from, z.center);
+    const d = distanceToZone(from, z);
     if (d < bestDist) {
       bestDist = d;
       best = z;
@@ -120,15 +175,19 @@ function expectPass(report: NonNullable<ReturnType<QiyanaSimEngine['getReport']>
 // ============================================================================
 
 describe('arena terrain & strict W hit-testing', () => {
-  it('builds all 12 terrain zones (4 walls, 2 rivers, 4 bushes, 2 turrets)', () => {
-    expect(TERRAIN_ZONES.length).toBe(12);
-    expect(TERRAIN_ZONES.filter((z) => z.element === 'rock' && z.impassable).length).toBe(6);
-    expect(TERRAIN_ZONES.filter((z) => z.element === 'ice').length).toBe(2);
-    expect(TERRAIN_ZONES.filter((z) => z.element === 'grass').length).toBe(4);
+  it('builds all 22 D-014 terrain zones (12 walls + 2 turrets, 2 rivers, 6 bushes)', () => {
+    expect(TERRAIN_ZONES.length).toBe(22);
+    expect(TERRAIN_ZONES.filter((z) => z.element === 'rock' && z.impassable).length).toBe(14);
+    expect(TERRAIN_ZONES.filter((z) => z.kind === 'wall').length).toBe(12);
     expect(TERRAIN_ZONES.filter((z) => z.kind === 'turret').length).toBe(2);
-    // Mid lane center is clear of all terrain with 420u between side bushes.
+    expect(TERRAIN_ZONES.filter((z) => z.element === 'ice').length).toBe(2);
+    expect(TERRAIN_ZONES.filter((z) => z.element === 'grass').length).toBe(6);
+    expect(TERRAIN_ZONES.filter((z) => z.kind === 'river').length).toBe(2);
+    expect(TERRAIN_ZONES.filter((z) => z.kind === 'bush').length).toBe(6);
+    expect(BRAZIER_ANCHORS.length).toBe(4);
+    // Mid lane center is clear of all terrain; S14 bushes start 490u from center.
     for (const z of TERRAIN_ZONES) {
-      expect(pointInPolygon(st(0, 0), z.polygon)).toBe(false);
+      expect(pointInZone(st(0, 0), z)).toBe(false);
     }
   });
 
@@ -138,14 +197,14 @@ describe('arena terrain & strict W hit-testing', () => {
     expect(res.ok).toBe(false);
     expect(res.reason).toBe('NO_TERRAIN_UNDER_CURSOR');
     expect(res.nearestTerrain).toBe('grass');
-    expect(res.missDistance).toBeCloseTo(210, 1);
+    expect(res.missDistance).toBeCloseTo(490, 1);
     expect(res.nearestBoundaryPoint).toBeTruthy();
     expect(res.cursorStrictlyInside).toBe(false);
   });
 
-  it('applies strict 24u guided vs 14u challenge snap radii', () => {
-    // Point 20u outside wall_ne bottom face (wall_ne includes s=300, t=-245 after chamfer).
-    const cursor = st(300, -245 + 20);
+  it('applies strict 24u guided vs 14u challenge snap radii on wall_ne (t = -480)', () => {
+    // Point 20u outside wall_ne mid-lane face (wall_ne spans s=[495,1320] at t=-480).
+    const cursor = st(700, -480 + 20);
     const qiyana = st(0, 0);
     const guided = queryTerrainAtPoint(cursor, qiyana, 'guided');
     expect(guided.ok).toBe(true);
@@ -158,41 +217,46 @@ describe('arena terrain & strict W hit-testing', () => {
     expect(challenge.nearestTerrain).toBe('rock');
     expect(challenge.missDistance).toBeCloseTo(20, 1);
 
-    const justInsideChallenge = st(300, -245 + 13);
+    const justInsideChallenge = st(700, -480 + 13);
     expect(queryTerrainAtPoint(justInsideChallenge, qiyana, 'challenge').ok).toBe(true);
   });
 
   it('uses priority Grass > Rock > Ice for layered terrain (pixel bush over river)', () => {
-    const qiyana = st(0, 0);
     const pixelBush = findZoneById('bush_pixel_nw')!;
-    const insidePixel = pixelBush.center;
-    const pixelRes = queryTerrainAtPoint(insidePixel, qiyana, 'guided');
+    const pixelProbe = pixelBush.center;
+    const pixelRes = queryTerrainAtPoint(pixelProbe, pixelProbe, 'guided');
     expect(pixelRes.ok).toBe(true);
     expect(pixelRes.element).toBe('grass');
     expect(pixelRes.zoneId).toBe('bush_pixel_nw');
 
-    const riverRes = queryTerrainAtPoint(st(0, -700), qiyana, 'guided');
+    const riverProbe = st(0, -800);
+    const riverRes = queryTerrainAtPoint(riverProbe, riverProbe, 'guided');
     expect(riverRes.ok).toBe(true);
     expect(riverRes.element).toBe('ice');
     expect(riverRes.zoneId).toBe('river_nw');
 
-    const wallRes = queryTerrainAtPoint(st(450, -400), qiyana, 'guided');
+    const wallProbe = st(900, -680);
+    const wallRes = queryTerrainAtPoint(wallProbe, wallProbe, 'guided');
     expect(wallRes.ok).toBe(true);
     expect(wallRes.element).toBe('rock');
     expect(wallRes.zoneId).toBe('wall_ne');
 
-    const turretRes = queryTerrainAtPoint(st(860, 0), qiyana, 'guided');
+    const turretProbe = findZoneById('turret_red')!.center;
+    const turretRes = queryTerrainAtPoint(turretProbe, turretProbe, 'guided');
     expect(turretRes.ok).toBe(true);
     expect(turretRes.element).toBe('rock');
     expect(turretRes.zoneId).toBe('turret_red');
   });
 
   it('rejects valid terrain beyond 1100u grab range with TERRAIN_OUT_OF_RANGE', () => {
-    const farQiyana = add(st(0, 0), { x: 2500, y: 0 });
-    const res = queryTerrainAtPoint(st(0, 0).x === 0 ? st(-860, 0) : st(-860, 0), farQiyana, 'guided');
+    const redTurret = findZoneById('turret_red')!;
+    const blueTurret = findZoneById('turret_blue')!;
+    const res = queryTerrainAtPoint(blueTurret.center, redTurret.center, 'guided');
     expect(res.ok).toBe(false);
     expect(res.reason).toBe('TERRAIN_OUT_OF_RANGE');
+    expect(res.zoneId).toBe('turret_blue');
     expect(res.distanceU).toBeGreaterThan(1100);
+    expect(Math.abs((res.distanceU ?? 0) - 3759.64)).toBeLessThanOrEqual(0.5);
   });
 
   it('rejects W on empty lane floor without cast, cooldown, or movement', () => {
@@ -209,7 +273,7 @@ describe('arena terrain & strict W hit-testing', () => {
     const reject = eventsOfType(engine.state, 'W_REJECTED')[0];
     expect(reject).toBeTruthy();
     expect(reject!.data?.reason).toBe('NO_TERRAIN_UNDER_CURSOR');
-    expect(Number(reject!.data?.missDistance)).toBeCloseTo(210, 1);
+    expect(Number(reject!.data?.missDistance)).toBeCloseTo(490, 1);
     expect(reject!.data?.nearestTerrain).toBe('grass');
   });
 });
@@ -221,10 +285,17 @@ describe('arena terrain & strict W hit-testing', () => {
 describe('W — Terrashape, element swap, Q reset & Royal Privilege', () => {
   it('dashes 300u toward cursor, equips element and immediately resets Q cooldown', () => {
     const engine = new QiyanaSimEngine({ drillId: 2, mode: 'guided', seed: 1 });
+    engine.loadSandbox({
+      profile: 'pre6',
+      startElement: 'none',
+      startPos: st(0, 0),
+      dummyPos: st(200, 200),
+      maxHp: 900,
+      dummyBehavior: 'stationary',
+    });
     engine.state.qiyana.cooldowns.q = 5;
-    engine.state.qiyana.element = 'none';
     const startPos = { ...engine.state.qiyana.pos };
-    // Wall_ne boundary near Qiyana at st(-120,-40): choose interior point.
+    // Aim at the 1:1 wall_ne face; the 300 u dash ends in open lane floor well before the wall.
     const cursor = pointInsideZoneNear(findZoneById('wall_ne')!, startPos, 14);
     engine.recordCursor(cursor);
     engine.enqueueCommand({ action: 'w', cursor });
@@ -263,7 +334,8 @@ describe('W — Terrashape, element swap, Q reset & Royal Privilege', () => {
 
     // W grabs Ice again (same element as last used on target) -> NO reset.
     engine.state.qiyana.cooldowns.w = 0;
-    const iceCursor = pointInsideZoneNear(findZoneById('river_nw')!, engine.state.qiyana.pos, 16);
+    // Strictly inside river_nw and clear of the overlapping bush_nw grass zone.
+    const iceCursor = st(300, -800);
     engine.recordCursor(iceCursor);
     engine.enqueueCommand({ action: 'w', cursor: iceCursor });
     engine.step();
@@ -286,13 +358,13 @@ describe('W — Terrashape, element swap, Q reset & Royal Privilege', () => {
   });
 
   it('grants +8% terrain-proximity MS while holding a matching element within 250u', () => {
-    // Near wall_ne with Rock held -> boosted.
+    // Near wall_ne (st(700,-350), 130u from t=-480 face) with Rock held -> boosted.
     const near = new QiyanaSimEngine({ drillId: 2, mode: 'guided', seed: 1 });
     near.loadSandbox({
       profile: 'pre6',
       startElement: 'rock',
-      startPos: st(200, -200),
-      dummyPos: st(600, -600),
+      startPos: st(700, -350),
+      dummyPos: st(900, -200),
     });
     near.step();
     expect(near.state.qiyana.terrainMsBoost).toBe(true);
@@ -304,7 +376,7 @@ describe('W — Terrashape, element swap, Q reset & Royal Privilege', () => {
       profile: 'pre6',
       startElement: 'rock',
       startPos: st(0, 0),
-      dummyPos: st(600, -600),
+      dummyPos: st(900, -200),
     });
     far.step();
     expect(far.state.qiyana.terrainMsBoost).toBe(false);
@@ -473,23 +545,23 @@ describe('R — shockwave, terrain detonation & stun', () => {
     }> = [
       {
         name: 'Rock Wall',
-        qStart: st(365, -158),
-        dummyPos: st(240, -150),
-        aim: st(365, -330),
+        qStart: st(700, -180),
+        dummyPos: st(700, -380),
+        aim: st(700, -520),
         zoneId: 'wall_ne',
       },
       {
         name: 'River (Ice)',
-        qStart: st(0, -650),
-        dummyPos: st(100, -750),
-        aim: st(0, -900),
+        qStart: st(318, -100),
+        dummyPos: st(318, -500),
+        aim: st(318, -800),
         zoneId: 'river_nw',
       },
       {
         name: 'Brush (Grass)',
-        qStart: st(0, -100),
-        dummyPos: st(0, -130),
-        aim: st(0, -255),
+        qStart: st(0, -150),
+        dummyPos: st(0, -430),
+        aim: st(0, -560),
         zoneId: 'bush_nw',
       },
     ];
@@ -714,7 +786,8 @@ describe('10 progressive drills — deterministic golden replays', () => {
     sim.press('e', dummyPos);
     sim.step(4);
     sim.press('q', dummyPos);
-    const terrainPt = pointInsideZoneNear(wallNE, st(365, -158), 12);
+    // Post-E lands at st(788,-269) (~211u from wall_ne face t=-480).
+    const terrainPt = pointInsideZoneNear(wallNE, st(788, -269), 12);
     sim.moveTo(terrainPt, 8);
     sim.waitFor((e) => e.state.qiyana.eDash === null, 200, 'E end');
     sim.press('w', terrainPt);
@@ -840,7 +913,7 @@ describe('10 progressive drills — deterministic golden replays', () => {
   it('Drill 9 — R-Flash / Wall-R River Ambush (Flash inside 250ms R windup)', () => {
     const sim = new Sim(9);
     const wallNE = findZoneById('wall_ne')!;
-    const flashDest = st(120, -230);
+    const flashDest = st(330, -520);
     sim.press('r', wallNE.center);
     sim.moveTo(flashDest, 6);
     sim.press('flash', flashDest);
@@ -890,8 +963,8 @@ describe('10 progressive drills — deterministic golden replays', () => {
     expect(eventsOfType(sim.state, 'HYDRA_HIT')[0]!.data?.execute).toBe(true);
     sim.press('q', { ...sim.state.dummy!.pos });
     sim.waitFor((e) => eventsOfType(e.state, 'Q_HIT').some((ev) => ev.data?.element === 'ice'), 200, 'Q1 ice hit');
-    // W Rock near the inner wall corner, landing in-range for AA2.
-    const wCorner = st(300, -255);
+    // W Rock near the wall_ne lane face, landing in-range for AA2.
+    const wCorner = st(820, -495);
     sim.moveTo(wCorner, 6);
     sim.press('w', wCorner);
     sim.moveTo({ ...sim.state.dummy!.pos }, 6);
@@ -945,8 +1018,8 @@ describe('10 progressive drills — deterministic golden replays', () => {
       sim.press('hydra', d1);
       sim.press('q', { ...sim.state.dummy!.pos });
       sim.waitFor((e) => eventsOfType(e.state, 'Q_HIT').some((ev) => ev.data?.element === 'ice'), 200, 'Q1');
-      sim.moveTo(st(300, -255), 6);
-      sim.press('w', st(300, -255));
+      sim.moveTo(st(820, -495), 6);
+      sim.press('w', st(820, -495));
       sim.moveTo({ ...sim.state.dummy!.pos }, 6);
       sim.waitFor((e) => e.state.qiyana.wDash === null, 200, 'W end');
       sim.press('attack', { ...sim.state.dummy!.pos });
@@ -979,7 +1052,7 @@ describe('grader diagnostics & fault injection', () => {
     const report = engine.getReport()!;
     const diag = report.diagnostics.find((d) => d.code === 'W_MISSED_FLOOR');
     expect(diag).toBeTruthy();
-    expect(diag!.message).toContain('210u');
+    expect(diag!.message).toContain('490u');
     expect(report.axes.accuracyPassed).toBe(false);
   });
 
@@ -1018,7 +1091,7 @@ describe('grader diagnostics & fault injection', () => {
     expect(eventsOfType(engine.state, 'R_SHOCKWAVE_LAUNCH').length).toBe(1);
     // Step ~40ms into shockwave then Flash.
     for (let i = 0; i < 5; i += 1) engine.step();
-    engine.enqueueCommand({ action: 'flash', cursor: st(120, -230) });
+    engine.enqueueCommand({ action: 'flash', cursor: st(330, -520) });
     engine.step();
     expect(eventsOfType(engine.state, 'R_FLASH_LATE').length).toBe(1);
     for (let i = 0; i < 400 && engine.state.status === 'running'; i += 1) engine.step();
@@ -1051,5 +1124,195 @@ describe('grader diagnostics & fault injection', () => {
     expect(engine.state.qiyana.cooldowns.w).toBe(0);
     expect(engine.state.dummy?.hp).toBe(425);
     expect(engine.state.status).toBe('running');
+  });
+});
+
+// ============================================================================
+// 8. D-014 — 1:1 Summoner's Rift Mid Lane dimensions & constants
+// ============================================================================
+
+describe('D-014 — 1:1 Summoner\'s Rift Mid Lane dimensions & turrets', () => {
+  it('srToWorld / worldToSR round-trip and exact Blue/Red T1 distance 3759.64 ± 0.5 u', () => {
+    expect(SR_MID_ORIGIN_X).toBe(7400.5);
+    expect(SR_MID_ORIGIN_Y).toBe(7453);
+    const blue = srToWorld(5846, 6396);
+    const red = srToWorld(8955, 8510);
+    expect(blue.x).toBeCloseTo(-1554.5, 6);
+    expect(blue.y).toBeCloseTo(1057, 6);
+    expect(red.x).toBeCloseTo(1554.5, 6);
+    expect(red.y).toBeCloseTo(-1057, 6);
+    const d = distance(blue, red);
+    expect(Math.abs(d - 3759.64)).toBeLessThanOrEqual(0.5);
+
+    const samples: Vec2[] = [
+      { x: 0, y: 0 },
+      { x: 1234.5, y: -987.25 },
+      blue,
+      red,
+    ];
+    for (const p of samples) {
+      const sr = worldToSR(p);
+      const back = srToWorld(sr.x, sr.y);
+      expect(back.x).toBeCloseTo(p.x, 6);
+      expect(back.y).toBeCloseTo(p.y, 6);
+    }
+    // 45° lane-aligned orthonormal basis.
+    expect(LANE_UX).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(LANE_UY).toBeCloseTo(-Math.SQRT1_2, 12);
+    expect(LANE_NX).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(LANE_NY).toBeCloseTo(Math.SQRT1_2, 12);
+    const blueZone = findZoneById('turret_blue')!;
+    const redZone = findZoneById('turret_red')!;
+    expect(distance(blueZone.center, blue)).toBeLessThan(1e-6);
+    expect(distance(redZone.center, red)).toBeLessThan(1e-6);
+    // 5600 x 4800 playable arena bounds.
+    expect(ARENA_MIN_X).toBe(-2800);
+    expect(ARENA_MAX_X).toBe(2800);
+    expect(ARENA_MIN_Y).toBe(-2400);
+    expect(ARENA_MAX_Y).toBe(2400);
+  });
+
+  it('uses exact SR turret constants 88.4 / 750 / 838.4 / 903.4', () => {
+    expect(TURRET_RADIUS).toBe(88.4);
+    expect(TURRET_ATTACK_RANGE_EDGE).toBe(750);
+    expect(TURRET_RING_RADIUS).toBeCloseTo(838.4, 6);
+    expect(TURRET_AGGRO_CENTER_DIST).toBeCloseTo(903.4, 6);
+    expect(TURRET_RING_RADIUS).toBe(TURRET_ATTACK_RANGE_EDGE + TURRET_RADIUS);
+    expect(TURRET_AGGRO_CENTER_DIST).toBe(TURRET_RING_RADIUS + QIYANA_RADIUS);
+    expect(findZoneById('turret_blue')!.radius).toBe(88.4);
+    expect(findZoneById('turret_red')!.radius).toBe(88.4);
+  });
+
+  it('has S14 mid-lane width 960 u and S14 bush clearance 980 u', () => {
+    const wallNE = findZoneById('wall_ne')!;
+    const wallSE = findZoneById('wall_se')!;
+    const bushNW = findZoneById('bush_nw')!;
+    const bushSE = findZoneById('bush_se')!;
+
+    // wall_ne mid-lane face (t=-480) to wall_se mid-lane face (t=+480) = 960 u.
+    const laneFace = st(700, -480);
+    expect(pointInPolygon(laneFace, wallNE.polygon)).toBe(true);
+    expect(distanceToPolygon(laneFace, wallSE.polygon)).toBeCloseTo(960, 2);
+
+    // bush_nw near edge (t=-490) to bush_se near edge (t=+490) = 980 u.
+    const bushFace = st(0, -490);
+    expect(pointInPolygon(bushFace, bushNW.polygon)).toBe(true);
+    expect(distanceToPolygon(bushFace, bushSE.polygon)).toBeCloseTo(980, 2);
+    expect(distanceToPolygon(st(0, 490), bushNW.polygon)).toBeCloseTo(980, 2);
+  });
+});
+
+// ============================================================================
+// 9. D-014 — Qiyana 1:1 mechanics, wall-hop & W terrain siphon
+// ============================================================================
+
+describe('D-014 — Qiyana 1:1 stats, W wall-hop & wSiphon VFX', () => {
+  it('W wall-hop succeeds flush across 370u-thick wall_ne and clamps lane-side from 200u off-wall', () => {
+    function runWFrom(startT: number): Vec2 {
+      const engine = new QiyanaSimEngine({ drillId: 1, mode: 'guided', seed: 1 });
+      engine.loadSandbox({
+        profile: 'pre6',
+        startElement: 'none',
+        startPos: st(700, startT),
+        dummyPos: st(0, 0),
+        maxHp: 900,
+        dummyBehavior: 'stationary',
+      });
+      const cursor = st(700, -700);
+      engine.recordCursor(cursor);
+      engine.enqueueCommand({ action: 'w', cursor });
+      engine.step();
+      expect(engine.state.qiyana.wDash).not.toBeNull();
+      expect(engine.state.qiyana.element).toBe('rock');
+      for (let i = 0; i < 40; i += 1) engine.step();
+      expect(engine.state.qiyana.wDash).toBeNull();
+      return engine.state.qiyana.pos;
+    }
+
+    // Flush against wall_ne mid-lane face (center at t=-415 = -480 + 65 radius).
+    const hopPos = runWFrom(-415);
+    const hopST = worldToST(hopPos);
+    expect(hopST.t).toBeLessThan(-850);
+    expect(hopST.t).toBeGreaterThan(-960);
+    expect(pointInPolygon(hopPos, findZoneById('wall_ne')!.polygon)).toBe(false);
+
+    // 200 u off the wall (center at t=-280): clamps lane-side, never crosses.
+    const clampPos = runWFrom(-280);
+    const clampST = worldToST(clampPos);
+    expect(clampST.t).toBeGreaterThan(-480);
+    expect(clampST.t).toBeLessThan(-350);
+    expect(distance(clampPos, st(700, -280))).toBeLessThan(160);
+  });
+
+  it('wSiphon records grabPoint & element on W cast and clears after duration', () => {
+    const engine = new QiyanaSimEngine({ drillId: 1, mode: 'guided', seed: 1 });
+    engine.loadSandbox({
+      profile: 'pre6',
+      startElement: 'none',
+      startPos: st(700, -300),
+      dummyPos: st(0, 0),
+      maxHp: 900,
+      dummyBehavior: 'stationary',
+    });
+    expect(engine.state.wSiphon).toBeNull();
+    const cursor = st(700, -550);
+    engine.recordCursor(cursor);
+    engine.enqueueCommand({ action: 'w', cursor });
+    engine.step();
+    const siphon = engine.state.wSiphon;
+    expect(siphon).not.toBeNull();
+    expect(siphon!.element).toBe('rock');
+    expect(siphon!.grabPoint.x).toBeCloseTo(cursor.x, 6);
+    expect(siphon!.grabPoint.y).toBeCloseTo(cursor.y, 6);
+    expect(siphon!.durationMs).toBe(W_SIPHON_DURATION_MS);
+    expect(W_SIPHON_DURATION_MS).toBeGreaterThan(0);
+
+    // Still active before the 320 ms siphon duration elapses.
+    for (let i = 0; i < 20; i += 1) engine.step();
+    expect(engine.state.wSiphon).not.toBeNull();
+    // Clears once the siphon duration has elapsed.
+    for (let i = 0; i < 60; i += 1) engine.step();
+    expect(engine.state.wSiphon).toBeNull();
+  });
+
+  it('matches 1:1 Qiyana stats: Q 525/865, E 650, empowered AA 305 vs 280, boots 335/360/380', () => {
+    expect(Q_BASE_RANGE).toBe(525);
+    expect(Q_ELEM_PHASE1_RANGE).toBe(525);
+    expect(Q_ELEM_PHASE2_RANGE).toBe(340);
+    expect(Q_ELEM_PHASE1_RANGE + Q_ELEM_PHASE2_RANGE).toBe(865);
+    expect(E_DASH_DISTANCE).toBe(650);
+    expect(R_ROCK_PERIMETER_REACH).toBe(1200);
+    expect(QIYANA_RADIUS).toBe(65);
+    expect(DUMMY_RADIUS).toBe(65);
+
+    expect(AA_EDGE_RANGE).toBe(150);
+    expect(AA_EMPOWERED_BONUS_RANGE).toBe(25);
+    const baseChamp = createChampion('pre6', 'none', st(0, 0));
+    const rockChamp = createChampion('pre6', 'rock', st(0, 0));
+    const iceChamp = createChampion('pre6', 'ice', st(0, 0));
+    const grassChamp = createChampion('pre6', 'grass', st(0, 0));
+    expect(aaCenterRange(baseChamp)).toBe(280);
+    expect(aaCenterRange(rockChamp)).toBe(305);
+    expect(aaCenterRange(iceChamp)).toBe(305);
+    expect(aaCenterRange(grassChamp)).toBe(305);
+
+    expect(QIYANA_BASE_MS).toBe(335);
+    expect(BOOTS_MS_BONUS).toEqual({ none: 0, tier1: 25, tier2: 45 });
+
+    const pre6 = new QiyanaSimEngine({ drillId: 1, mode: 'guided', seed: 1 });
+    expect(pre6.state.qiyana.bootsTier).toBe('tier1');
+    expect(pre6.state.qiyana.baseMS).toBe(360);
+    pre6.setBootsTier('none');
+    expect(pre6.state.qiyana.bootsTier).toBe('none');
+    expect(pre6.state.qiyana.baseMS).toBe(335);
+    expect(pre6.state.qiyana.currentMS).toBeCloseTo(335, 6);
+    pre6.setBootsTier('tier1');
+    expect(pre6.state.qiyana.baseMS).toBe(360);
+    pre6.setBootsTier('tier2');
+    expect(pre6.state.qiyana.baseMS).toBe(380);
+
+    const lv6 = new QiyanaSimEngine({ drillId: 7, mode: 'guided', seed: 1 });
+    expect(lv6.state.qiyana.bootsTier).toBe('tier2');
+    expect(lv6.state.qiyana.baseMS).toBe(380);
   });
 });

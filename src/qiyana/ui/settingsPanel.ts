@@ -1,9 +1,12 @@
 /**
  * Settings & Keybinds modal.
  *
- * - Click-to-rebind for Q / W / E / R / D / F / Hydra / A / S / Retry.
+ * - Click-to-rebind for Q / W / E / R / D / F / Hydra / A / S / Retry /
+ *   Center Camera / Toggle Camera Lock.
  * - 1-click Swap D/F (Ignite <-> Flash).
- * - Quick Cast with Indicator toggle.
+ * - Quick Cast with Indicator toggle + Shift+QWER control note.
+ * - Edge-Pan Speed slider (800–3,200 u/s), Show Turret Attack Ranges toggle.
+ * - Boots Tier selector (335 / 360 / 380).
  * - Reset Defaults.
  * - Pauses canvas input capture while open (main listens via `onOpenChange`).
  * - Key captures use physical `KeyboardEvent.code`, matching `InputManager`.
@@ -15,8 +18,62 @@ import {
   swapSummonerKeys,
   type KeybindConfig,
 } from '../input/keybinds';
+import type { BootsTier } from '../sim/types';
 
-type BindField = 'Q' | 'W' | 'E' | 'R' | 'D' | 'F' | 'HYDRA' | 'ATTACK_MOVE' | 'STOP' | 'RETRY';
+type BindField =
+  | 'Q'
+  | 'W'
+  | 'E'
+  | 'R'
+  | 'D'
+  | 'F'
+  | 'HYDRA'
+  | 'ATTACK_MOVE'
+  | 'STOP'
+  | 'RETRY'
+  | 'CENTER_CAMERA'
+  | 'TOGGLE_CAM_LOCK';
+
+const FALLBACK_BINDING: Record<BindField, string> = {
+  Q: 'KeyQ',
+  W: 'KeyW',
+  E: 'KeyE',
+  R: 'KeyR',
+  D: 'KeyD',
+  F: 'KeyF',
+  HYDRA: 'Digit1',
+  ATTACK_MOVE: 'KeyA',
+  STOP: 'KeyS',
+  RETRY: 'Tab',
+  CENTER_CAMERA: 'Space',
+  TOGGLE_CAM_LOCK: 'KeyY',
+};
+
+const DEFAULT_EDGE_PAN_SPEED = 1800;
+const MIN_EDGE_PAN_SPEED = 800;
+const MAX_EDGE_PAN_SPEED = 3200;
+
+function getBinding(cfg: KeybindConfig, field: BindField): string {
+  const rec = cfg as unknown as Record<string, unknown>;
+  const value = rec[field];
+  return typeof value === 'string' && value.length > 0 ? value : FALLBACK_BINDING[field];
+}
+
+function getEdgePanSpeed(cfg: KeybindConfig): number {
+  const rec = cfg as unknown as Record<string, unknown>;
+  const value = rec.edgePanSpeed;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_EDGE_PAN_SPEED;
+  return Math.max(MIN_EDGE_PAN_SPEED, Math.min(MAX_EDGE_PAN_SPEED, Math.round(value)));
+}
+
+function getShowTurretRanges(cfg: KeybindConfig): boolean {
+  const rec = cfg as unknown as Record<string, unknown>;
+  return typeof rec.showTurretRanges === 'boolean' ? rec.showTurretRanges : true;
+}
+
+function formatSpeed(value: number): string {
+  return `${String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} u/s`;
+}
 
 interface BindMeta {
   field: BindField;
@@ -34,7 +91,9 @@ const BIND_ROWS: BindMeta[] = [
   { field: 'HYDRA', label: '1 — Profane Hydra', desc: 'Item cleave / AA cancel' },
   { field: 'ATTACK_MOVE', label: 'A — Attack-Move', desc: 'Quick attack-move' },
   { field: 'STOP', label: 'S — Stop', desc: 'Cancel move & queued AA' },
-  { field: 'RETRY', label: 'Retry', desc: 'Tab & Space also retry' },
+  { field: 'CENTER_CAMERA', label: 'Center Camera', desc: 'Hold to snap & follow Qiyana (Space)' },
+  { field: 'TOGGLE_CAM_LOCK', label: 'Toggle Camera Lock', desc: 'Switch Locked / Free camera (Y)' },
+  { field: 'RETRY', label: 'Retry', desc: 'Instant retry' },
 ];
 
 const MODIFIER_CODES = new Set([
@@ -53,6 +112,8 @@ export interface SettingsPanelOptions {
   container: HTMLElement;
   getKeybinds: () => KeybindConfig;
   onKeybindsChange: (cfg: KeybindConfig) => void;
+  getBootsTier?: () => BootsTier;
+  onBootsTierChange?: (tier: BootsTier) => void;
   onOpenChange?: (open: boolean) => void;
 }
 
@@ -79,6 +140,10 @@ export class SettingsPanel {
   private keyButtons = new Map<BindField, HTMLButtonElement>();
   private keyRows = new Map<BindField, HTMLElement>();
   private indicatorToggle!: HTMLButtonElement;
+  private edgePanRange!: HTMLInputElement;
+  private edgePanValue!: HTMLSpanElement;
+  private turretRangesToggle!: HTMLButtonElement;
+  private bootsButtons = new Map<BootsTier, HTMLButtonElement>();
   private conflictBox!: HTMLDivElement;
   private swapNote!: HTMLSpanElement;
   private resetBtn!: HTMLButtonElement;
@@ -198,7 +263,108 @@ export class SettingsPanel {
     });
     toggleRow.append(toggleInfo, toggle);
     castSection.appendChild(toggleRow);
+    castSection.appendChild(
+      h(
+        'p',
+        'settings-note',
+        'Shift + Q/W/E/R = Quick Cast with Indicator (release to cast, RMB/Esc to cancel)',
+      ),
+    );
     body.appendChild(castSection);
+
+    // Camera & arena section
+    const cameraSection = h('section');
+    cameraSection.appendChild(h('h4', 'settings-section-title', 'Camera & Arena'));
+
+    const panRow = h('div', 'settings-row');
+    const panInfo = h('div', 'settings-row-info');
+    panInfo.append(
+      h('span', 'settings-row-label', 'Edge-Pan Speed'),
+      h('span', 'settings-row-desc', 'Free Cam edge-pan speed (800–3,200 u/s).'),
+    );
+    const panControl = h('div', 'setting-range-wrap');
+    const panInput = h('input', 'setting-range');
+    panInput.type = 'range';
+    panInput.min = String(MIN_EDGE_PAN_SPEED);
+    panInput.max = String(MAX_EDGE_PAN_SPEED);
+    panInput.step = '100';
+    const initialPan = getEdgePanSpeed(this.opts.getKeybinds());
+    panInput.value = String(initialPan);
+    panInput.setAttribute('aria-label', 'Edge-Pan Speed');
+    const panValue = h('span', 'setting-range-value');
+    panValue.textContent = formatSpeed(initialPan);
+    panInput.addEventListener('input', () => {
+      this.cancelListening();
+      const speed = Math.max(
+        MIN_EDGE_PAN_SPEED,
+        Math.min(MAX_EDGE_PAN_SPEED, Math.round(Number(panInput.value) || DEFAULT_EDGE_PAN_SPEED)),
+      );
+      panValue.textContent = formatSpeed(speed);
+      const cfg = this.opts.getKeybinds();
+      const next = { ...cfg, edgePanSpeed: speed } as unknown as KeybindConfig;
+      this.opts.onKeybindsChange(next);
+    });
+    panInput.addEventListener('change', () => panInput.blur());
+    panControl.append(panInput, panValue);
+    panRow.append(panInfo, panControl);
+    cameraSection.appendChild(panRow);
+
+    const turretRow = h('div', 'settings-row');
+    const turretInfo = h('div', 'settings-row-info');
+    turretInfo.append(
+      h('span', 'settings-row-label', 'Show Turret Attack Ranges'),
+      h('span', 'settings-row-desc', 'Draw exact 838 u turret aggro rings in the arena.'),
+    );
+    const turretToggle = h('button', 'toggle');
+    turretToggle.type = 'button';
+    turretToggle.setAttribute('role', 'switch');
+    turretToggle.setAttribute('aria-checked', 'true');
+    turretToggle.setAttribute('aria-label', 'Show Turret Attack Ranges');
+    turretToggle.title = 'Toggle turret attack range rings';
+    turretToggle.addEventListener('click', () => {
+      this.cancelListening();
+      const cfg = this.opts.getKeybinds();
+      const next = {
+        ...cfg,
+        showTurretRanges: !getShowTurretRanges(cfg),
+      } as unknown as KeybindConfig;
+      this.opts.onKeybindsChange(next);
+      this.refresh();
+      turretToggle.blur();
+    });
+    turretRow.append(turretInfo, turretToggle);
+    cameraSection.appendChild(turretRow);
+
+    const bootsRow = h('div', 'settings-row boots-row');
+    const bootsInfo = h('div', 'settings-row-info');
+    bootsInfo.append(
+      h('span', 'settings-row-label', 'Boots Tier'),
+      h('span', 'settings-row-desc', 'Base move speed: No Boots 335 / Tier 1 360 / Tier 2 380 u/s.'),
+    );
+    const bootsSeg = h('div', 'segmented boots-seg');
+    bootsSeg.setAttribute('role', 'group');
+    bootsSeg.setAttribute('aria-label', 'Boots tier');
+    const bootOptions: Array<{ tier: BootsTier; label: string }> = [
+      { tier: 'none', label: 'No Boots (335)' },
+      { tier: 'tier1', label: 'Tier 1 (360)' },
+      { tier: 'tier2', label: 'Tier 2 (380)' },
+    ];
+    for (const option of bootOptions) {
+      const btn = h('button', 'seg-btn', option.label);
+      btn.type = 'button';
+      btn.dataset.bootsTier = option.tier;
+      btn.addEventListener('click', () => {
+        this.cancelListening();
+        this.opts.onBootsTierChange?.(option.tier);
+        this.refresh();
+        btn.blur();
+      });
+      this.bootsButtons.set(option.tier, btn);
+      bootsSeg.appendChild(btn);
+    }
+    bootsRow.append(bootsInfo, bootsSeg);
+    cameraSection.appendChild(bootsRow);
+    body.appendChild(cameraSection);
 
     // Footer actions
     const actions = h('div', 'settings-actions');
@@ -233,6 +399,9 @@ export class SettingsPanel {
     this.backdrop = backdrop;
     this.card = card;
     this.indicatorToggle = toggle;
+    this.edgePanRange = panInput;
+    this.edgePanValue = panValue;
+    this.turretRangesToggle = turretToggle;
     this.conflictBox = conflictBox;
     this.swapNote = swapNote;
     this.resetBtn = resetBtn;
@@ -292,7 +461,7 @@ export class SettingsPanel {
         btn.textContent = 'Press a key…';
         btn.classList.add('listening');
       } else {
-        btn.textContent = keyLabel(cfg[meta.field] ?? '');
+        btn.textContent = keyLabel(getBinding(cfg, meta.field));
         btn.classList.remove('listening');
       }
       const row = this.keyRows.get(meta.field);
@@ -300,6 +469,22 @@ export class SettingsPanel {
     }
     this.indicatorToggle.setAttribute('aria-checked', String(!!cfg.quickCastWithIndicator));
     this.indicatorToggle.classList.toggle('on', !!cfg.quickCastWithIndicator);
+
+    const panSpeed = getEdgePanSpeed(cfg);
+    this.edgePanRange.value = String(panSpeed);
+    this.edgePanValue.textContent = formatSpeed(panSpeed);
+
+    const turretOn = getShowTurretRanges(cfg);
+    this.turretRangesToggle.setAttribute('aria-checked', String(turretOn));
+    this.turretRangesToggle.classList.toggle('on', turretOn);
+
+    const activeBoots = this.opts.getBootsTier?.() ?? 'tier1';
+    for (const [tier, btn] of this.bootsButtons) {
+      const active = tier === activeBoots;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.disabled = !this.opts.onBootsTierChange;
+    }
   }
 
   public destroy(): void {
@@ -354,7 +539,7 @@ export class SettingsPanel {
 
   private applyRebind(field: BindField, code: string): void {
     const current = this.opts.getKeybinds();
-    const oldCode = current[field];
+    const oldCode = getBinding(current, field);
     if (oldCode === code) {
       this.listening = null;
       this.refresh();
@@ -362,19 +547,19 @@ export class SettingsPanel {
       return;
     }
 
-    const next: KeybindConfig = { ...current, [field]: code };
+    const nextRecord: Record<string, unknown> = { ...current, [field]: code };
     let swappedWith: BindField | null = null;
     for (const meta of BIND_ROWS) {
       if (meta.field === field) continue;
-      if (current[meta.field] === code) {
-        next[meta.field] = oldCode;
+      if (getBinding(current, meta.field) === code) {
+        nextRecord[meta.field] = oldCode;
         swappedWith = meta.field;
         break;
       }
     }
 
     this.listening = null;
-    this.opts.onKeybindsChange(next);
+    this.opts.onKeybindsChange(nextRecord as unknown as KeybindConfig);
     this.refresh();
 
     if (swappedWith) {

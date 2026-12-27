@@ -4,7 +4,7 @@
  * and S+..FAIL grading.
  */
 
-import { mulberry32, stToWorld, clamp } from './arena';
+import { LANE_NX, LANE_NY, mulberry32, stToWorld, clamp } from './arena';
 import type {
   AttemptAxes,
   AttemptReport,
@@ -97,11 +97,11 @@ export function generateDrill1Sequence(seed: number): TerrainType[] {
 
 function buildDrill1(): DrillDef {
   const center = st(0, 0);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
-  const wallNW = findZoneById('wall_nw')?.center ?? st(-450, -400);
-  const riverNW = findZoneById('river_nw')?.center ?? st(0, -620);
-  const bushSE = findZoneById('bush_se')?.center ?? st(0, 247);
-  const grassNW = findZoneById('bush_nw')?.center ?? st(0, -247);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
+  const wallNW = findZoneById('wall_nw')?.center ?? st(-915, -665);
+  const riverNW = findZoneById('river_nw')?.center ?? st(0, -1110);
+  const bushSE = findZoneById('bush_se')?.center ?? st(0, 553);
+  const grassNW = findZoneById('bush_nw')?.center ?? st(0, -553);
 
   const steps: DrillStepDef[] = [];
   for (let i = 0; i < 9; i += 1) {
@@ -112,6 +112,7 @@ function buildDrill1(): DrillDef {
     id: 1,
     name: 'W Terrain Grab Accuracy',
     profile: 'pre6',
+    bootsTier: 'tier1',
     description:
       'Nine consecutive terrain flicks (3 Rock, 3 Ice, 3 Grass). Return cursor to the center reticle between prompts, then flick onto the prompted terrain and press W. Zero rejects or wrong elements for S/S+.',
     qiyanaStart: center,
@@ -144,13 +145,14 @@ function buildDrill1(): DrillDef {
 }
 
 function buildDrill2(): DrillDef {
-  const qStart = st(-120, -40);
-  const dummyPos = st(110, -40);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
+  const qStart = st(260, -240);
+  const dummyPos = st(520, -240);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
   return {
     id: 2,
     name: 'Q-W-Q Fast Trade Flick',
     profile: 'pre6',
+    bootsTier: 'tier1',
     description:
       'Q1(Grass) hits dummy -> flick off-target onto Wall (Rock) and press W -> snap back to dummy and land Q2(Rock).',
     qiyanaStart: qStart,
@@ -179,14 +181,14 @@ function buildDrill2(): DrillDef {
 }
 
 function buildDrill3(): DrillDef {
-  const qStart = st(-220, 0);
-  const dummyPos = st(180, -30);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
-  const wallSE = findZoneById('wall_se')?.center ?? st(450, 400);
+  const qStart = st(-120, -80);
+  const dummyPos = st(280, -120);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
   return {
     id: 3,
     name: 'E-Q Auto-Aim Buffer',
     profile: 'pre6',
+    bootsTier: 'tier1',
     description:
       'E onto a strafing dummy, press Q during the E dash to trigger the E-Q auto-aim buffer and root the moving dummy. Start moving cursor toward Wall before E finishes.',
     qiyanaStart: qStart,
@@ -194,7 +196,7 @@ function buildDrill3(): DrillDef {
       pos: dummyPos,
       maxHp: 800,
       hp: 800,
-      behavior: { type: 'strafe', speed: 340, dir: { x: 3 / Math.sqrt(34), y: 5 / Math.sqrt(34) }, bounds: 280 },
+      behavior: { type: 'strafe', speed: 340, dir: { x: LANE_NX, y: LANE_NY }, bounds: 280 },
     },
     startElement: 'ice',
     startCursor: dummyPos,
@@ -221,13 +223,14 @@ function buildDrill3(): DrillDef {
 }
 
 function buildDrill4(): DrillDef {
-  const qStart = st(-200, -50);
-  const dummyPos = st(210, -80);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
+  const qStart = st(140, -220);
+  const dummyPos = st(540, -250);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
   return {
     id: 4,
     name: 'E-Q-W-Q Pre-6 Kill',
     profile: 'pre6',
+    bootsTier: 'tier1',
     description:
       'E -> buffered Q1(Ice) drops the dummy below 50% -> flick to Wall (Rock) + W -> snap back + Q2(Rock) executes for the lethal kill.',
     qiyanaStart: qStart,
@@ -261,13 +264,14 @@ function buildDrill4(): DrillDef {
 }
 
 function buildDrill5(): DrillDef {
-  const qStart = st(-190, -60);
-  const dummyPos = st(210, -90);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
+  const qStart = st(140, -220);
+  const dummyPos = st(550, -250);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
   return {
     id: 5,
     name: 'E-AA-Q-W-Q Auto-Weave',
     profile: 'pre6',
+    bootsTier: 'tier1',
     description:
       'E -> wait for the auto-attack to land (do NOT buffer Q!) -> cancel AA recovery with Q1(Ice) -> W(Rock) -> Q2(Rock) executes for the kill.',
     qiyanaStart: qStart,
@@ -303,13 +307,15 @@ function buildDrill5(): DrillDef {
 }
 
 function buildDrill6(): DrillDef {
-  const qStart = st(0, -40);
-  const dummyPos = st(260, -40);
-  const wallNW = findZoneById('wall_nw')?.center ?? st(-450, -400);
+  const qStart = st(-120, -240);
+  const dummyPos = st(180, -240);
+  // Exact wall_nw near corner -> 149° backwards kite angle from the +s chase axis.
+  const wallNW = st(-520, -480);
   return {
     id: 6,
     name: 'W-Backwards + Q-Forward Kite Flick',
     profile: 'pre6',
+    bootsTier: 'tier1',
     description:
       'Q1(Grass) hits the chaser -> flick cursor behind/away (>=115° from dummy) onto wall_nw/bush_nw and W dash away -> snap 180° forward onto the chaser and hit Q2.',
     qiyanaStart: qStart,
@@ -339,13 +345,14 @@ function buildDrill6(): DrillDef {
 }
 
 function buildDrill7(): DrillDef {
-  const qStart = st(-180, -80);
-  const dummyPos = st(240, -140);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
+  const qStart = st(280, -220);
+  const dummyPos = st(700, -340);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
   return {
     id: 7,
     name: 'E-Q(Ice)-R-W-Q Level 6 One-Shot',
     profile: 'lv6',
+    bootsTier: 'tier2',
     description:
       'E -> buffered Q1(Ice) roots dummy -> R aimed into wall_ne detonates for stun + damage -> W(Rock) -> Q2(Rock) executes for the 100-0 lethal.',
     qiyanaStart: qStart,
@@ -382,13 +389,14 @@ function buildDrill7(): DrillDef {
 }
 
 function buildDrill8(): DrillDef {
-  const qStart = st(-520, -60);
-  const dummyPos = st(340, -140);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
+  const qStart = st(-60, -210);
+  const dummyPos = st(760, -340);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
   return {
     id: 8,
     name: 'Flash-E-Q(Ice)-R-AA-W-Q Full-HP Delete',
     profile: 'lv6',
+    bootsTier: 'tier2',
     description:
       'Flash into E range -> E -> buffered Q1(Ice) -> R into wall_ne -> weave AA during R stun -> W(Rock) -> Q2(Rock) executes for the full-HP delete.',
     qiyanaStart: qStart,
@@ -430,14 +438,16 @@ function buildDrill8(): DrillDef {
 }
 
 function buildDrill9(): DrillDef {
-  const qStart = st(0, -140);
-  const dummyPos = st(230, -340);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
-  const riverNW = findZoneById('river_nw')?.center ?? st(0, -620);
+  const qStart = st(210, -410);
+  const dummyPos = st(440, -640);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
+  const riverNW = findZoneById('river_nw')?.center ?? st(0, -1110);
+  const flashDest = st(330, -520);
   return {
     id: 9,
     name: 'R-Flash / Wall-R River Ambush',
     profile: 'lv6',
+    bootsTier: 'tier2',
     description:
       'Start R windup aimed toward wall_ne -> Flash inside the 250 ms R windup to slide the shockwave origin around the angle lock -> Wall/River detonation stuns dummy -> W(Rock) -> Q(Rock) executes for lethal.',
     qiyanaStart: qStart,
@@ -448,7 +458,7 @@ function buildDrill9(): DrillDef {
       behavior: {
         type: 'patrol',
         speed: 110,
-        points: [st(230, -340), st(230, -350)],
+        points: [st(440, -640), st(440, -660)],
       },
     },
     startElement: 'grass',
@@ -467,13 +477,13 @@ function buildDrill9(): DrillDef {
     ],
     ghostWaypoints: [
       ghost(0, 'Aim R toward wall_ne', wallNE, 'terrain', 'rock', 'r'),
-      ghost(1, 'Flash inside R windup to slide origin', st(120, -230), 'flash', undefined, 'f'),
+      ghost(1, 'Flash inside R windup to slide origin', flashDest, 'flash', undefined, 'f'),
       ghost(2, 'Wall/River detonates along aim lock', riverNW, 'terrain', 'ice', 'w'),
       ghost(3, 'W(Rock) + Q(Rock execute)', dummyPos, 'target', 'rock', 'q'),
     ],
     flickArrows: [
-      arrow(wallNE, st(120, -230), undefined, 'R → Flash', 'f'),
-      arrow(st(120, -230), dummyPos, 'rock', 'Angle-locked shockwave', 'w'),
+      arrow(wallNE, flashDest, undefined, 'R → Flash', 'f'),
+      arrow(flashDest, dummyPos, 'rock', 'Angle-locked shockwave', 'w'),
     ],
     par: { sPlus: 1150, s: 1450, a: 1850, b: 2400 },
     timeoutMs: 15000,
@@ -481,13 +491,15 @@ function buildDrill9(): DrillDef {
 }
 
 function buildDrill10(): DrillDef {
-  const qStart = st(-160, -80);
-  const dummyPos = st(260, -140);
-  const wallNE = findZoneById('wall_ne')?.center ?? st(450, -400);
+  const qStart = st(300, -230);
+  const dummyPos = st(720, -340);
+  const wallNE = findZoneById('wall_ne')?.center ?? st(915, -665);
+  const wRockPoint = st(820, -495);
   return {
     id: 10,
     name: 'Full E-R-Ignite-AA-Hydra-Q-W-AA-Q Burst',
     profile: 'lv6',
+    bootsTier: 'tier2',
     description:
       'Capstone: E -> R(Wall detonation) -> D(Ignite) -> AA1 -> 1(Profane Hydra <50% cancel) -> Q1(Ice) -> W(Rock) -> AA2 (Royal Privilege reset) -> Q2(Rock execute) for the full lethal burst.',
     qiyanaStart: qStart,
@@ -516,12 +528,12 @@ function buildDrill10(): DrillDef {
       ghost(1, 'Aim R into wall_ne', wallNE, 'terrain', 'rock', 'r'),
       ghost(2, 'D (Ignite) + AA1 + 1 (Hydra)', dummyPos, 'target', undefined, 'd'),
       ghost(3, 'Q1(Ice)', dummyPos, 'target', 'ice', 'q1'),
-      ghost(4, 'W(Rock) reset passive', wallNE, 'terrain', 'rock', 'w'),
+      ghost(4, 'W(Rock) reset passive', wRockPoint, 'terrain', 'rock', 'w'),
       ghost(5, 'AA2 + Q2(Rock execute)', dummyPos, 'target', 'rock', 'q2'),
     ],
     flickArrows: [
       arrow(dummyPos, wallNE, 'rock', 'E → R into wall_ne', 'r'),
-      arrow(wallNE, dummyPos, 'rock', 'W → AA2 → Q2', 'q2'),
+      arrow(wRockPoint, dummyPos, 'rock', 'W → AA2 → Q2', 'q2'),
     ],
     par: { sPlus: 2200, s: 2650, a: 3200, b: 4000 },
     timeoutMs: 18000,

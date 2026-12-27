@@ -2,9 +2,14 @@
  * Zero-latency browser input pipeline:
  * - Coalesced `pointermove` sampling (`getCoalescedEvents`) for 500–1000 Hz mouse trails.
  * - League-style `RMB` move, `A` quick attack-move, `S` stop, `Q/W/E/R`, `D`/`F`, `1`.
- * - Quick Cast (default, fires on keydown) and Quick Cast with Indicator
- *   (preview on keydown, cast on keyup, cancelled by RMB/Esc without casting).
- * - Instant `Tab` / `Space` retry, suppressed while typing or capturing a rebind.
+ * - Quick Cast (default, fires on keydown), Quick Cast with Indicator setting
+ *   (preview on keydown, cast on keyup), and League-authentic Shift+Q/W/E/R
+ *   Quick Cast with Indicator; cancelled by RMB/Esc without casting.
+ * - League camera hotkeys: hold `Space` to center camera, `Y` toggles camera lock,
+ *   and mouse-wheel zoom on the canvas.
+ * - Minimap LMB pan / RMB move interception so minimap clicks never leak into
+ *   arena clicks; pointer client coordinates are forwarded for edge-panning.
+ * - Instant `Tab` retry, suppressed while typing or capturing a rebind.
  *
  * Commands are emitted using the exact `InputCommand` / `InputAction` contract
  * from `src/sim/types.ts`.
@@ -12,6 +17,9 @@
 
 import type { InputAction, InputCommand, Vec2 } from '../sim/types';
 import type { KeybindConfig } from './keybinds';
+
+/** Ability whose Shift-held indicator preview is currently active, if any. */
+export type IndicatorAbility = 'Q' | 'W' | 'E' | 'R' | null;
 
 export interface InputCallbacks {
   screenToWorld: (clientX: number, clientY: number) => Vec2;
@@ -21,6 +29,14 @@ export interface InputCallbacks {
   onAimIndicatorChange: (
     indicator: { action: 'Q' | 'W' | 'E' | 'R'; cursorWorld: Vec2 } | null,
   ) => void;
+  onSpaceCameraChange?: (held: boolean) => void;
+  onToggleCameraLock?: () => void;
+  onZoomWheel?: (deltaY: number) => void;
+  onPointerClientMove?: (clientX: number, clientY: number) => void;
+  minimapHitTest?: (clientX: number, clientY: number) => boolean;
+  onMinimapPan?: (clientX: number, clientY: number) => void;
+  onMinimapMoveCommand?: (clientX: number, clientY: number) => void;
+  onIndicatorChange?: (ability: IndicatorAbility) => void;
 }
 
 type AimAction = 'Q' | 'W' | 'E' | 'R';
@@ -96,6 +112,10 @@ export class InputManager {
 
   private lastCursorWorld: Vec2 = { x: 0, y: 0 };
   private activeAim: { action: AimAction; code: string } | null = null;
+  private activeIndicator: IndicatorAbility = null;
+  private activeIndicatorCode: string | null = null;
+  private minimapDragging = false;
+  private spaceCameraHeld = false;
 
   private rmbDown = false;
   private activePointerId: number | null = null;
@@ -114,11 +134,16 @@ export class InputManager {
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointercancel', this.onPointerUp);
     canvas.addEventListener('lostpointercapture', this.onLostPointerCapture);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    canvas.addEventListener('mousedown', this.onMouseDown);
+    canvas.addEventListener('mousemove', this.onMouseMove);
 
     if (this.keyTarget) {
       this.keyTarget.addEventListener('keydown', this.onKeyDown);
       this.keyTarget.addEventListener('keyup', this.onKeyUp);
       this.keyTarget.addEventListener('blur', this.onWindowBlur);
+      this.keyTarget.addEventListener('mousemove', this.onMouseMove);
+      this.keyTarget.addEventListener('mouseup', this.onMouseUp);
     }
   }
 
@@ -129,11 +154,16 @@ export class InputManager {
   public setKeybinds(keybinds: KeybindConfig): void {
     this.keybinds = { ...keybinds };
     const aim = this.activeAim;
-    if (!aim) return;
-    const stillAiming =
-      this.keybinds.quickCastWithIndicator && this.keybinds[aim.action] === aim.code;
-    if (!stillAiming) {
-      this.cancelAim();
+    if (aim) {
+      const stillAiming =
+        this.keybinds.quickCastWithIndicator && this.keybinds[aim.action] === aim.code;
+      if (!stillAiming) {
+        this.cancelAim();
+      }
+    }
+    const indicator = this.activeIndicator;
+    if (indicator && this.keybinds[indicator] !== this.activeIndicatorCode) {
+      this.setIndicator(null, null);
     }
   }
 
@@ -144,7 +174,15 @@ export class InputManager {
     if (!next) {
       this.rmbDown = false;
       this.activePointerId = null;
+      this.minimapDragging = false;
       this.cancelAim();
+      if (this.activeIndicator !== null) {
+        this.setIndicator(null, null);
+      }
+      if (this.spaceCameraHeld) {
+        this.spaceCameraHeld = false;
+        this.callbacks.onSpaceCameraChange?.(false);
+      }
     }
   }
 
@@ -158,7 +196,15 @@ export class InputManager {
     this.enabled = false;
     this.rmbDown = false;
     this.activePointerId = null;
+    this.minimapDragging = false;
     this.cancelAim();
+    if (this.activeIndicator !== null) {
+      this.setIndicator(null, null);
+    }
+    if (this.spaceCameraHeld) {
+      this.spaceCameraHeld = false;
+      this.callbacks.onSpaceCameraChange?.(false);
+    }
 
     const canvas = this.canvas;
     canvas.removeEventListener('contextmenu', this.onContextMenu);
@@ -167,11 +213,16 @@ export class InputManager {
     canvas.removeEventListener('pointerup', this.onPointerUp);
     canvas.removeEventListener('pointercancel', this.onPointerUp);
     canvas.removeEventListener('lostpointercapture', this.onLostPointerCapture);
+    canvas.removeEventListener('wheel', this.onWheel);
+    canvas.removeEventListener('mousedown', this.onMouseDown);
+    canvas.removeEventListener('mousemove', this.onMouseMove);
 
     if (this.keyTarget) {
       this.keyTarget.removeEventListener('keydown', this.onKeyDown);
       this.keyTarget.removeEventListener('keyup', this.onKeyUp);
       this.keyTarget.removeEventListener('blur', this.onWindowBlur);
+      this.keyTarget.removeEventListener('mousemove', this.onMouseMove);
+      this.keyTarget.removeEventListener('mouseup', this.onMouseUp);
     }
   }
 
@@ -183,14 +234,60 @@ export class InputManager {
     e.preventDefault();
   };
 
+  private readonly onWheel = (e: WheelEvent): void => {
+    if (!this.enabled || this.destroyed) return;
+    e.preventDefault();
+    this.callbacks.onZoomWheel?.(e.deltaY);
+  };
+
+  private readonly onMouseMove = (e: MouseEvent): void => {
+    if (!this.enabled || this.destroyed) return;
+    this.callbacks.onPointerClientMove?.(e.clientX, e.clientY);
+    if (this.minimapDragging) {
+      this.callbacks.onMinimapPan?.(e.clientX, e.clientY);
+    }
+  };
+
+  private readonly onMouseDown = (e: MouseEvent): void => {
+    if (!this.enabled || this.destroyed) return;
+    if (this.isMinimapHit(e.clientX, e.clientY)) {
+      if (e.button === 0) {
+        e.preventDefault();
+        this.minimapDragging = true;
+        this.callbacks.onMinimapPan?.(e.clientX, e.clientY);
+        return;
+      }
+      if (e.button === 2) {
+        e.preventDefault();
+        this.callbacks.onMinimapMoveCommand?.(e.clientX, e.clientY);
+        return;
+      }
+      return;
+    }
+    // Right-click on the arena cancels a Shift-held indicator preview while
+    // still letting the arena pointer pipeline issue the move order.
+    if (e.button === 2 && this.activeIndicator !== null) {
+      this.setIndicator(null, null);
+    }
+  };
+
+  private readonly onMouseUp = (): void => {
+    this.minimapDragging = false;
+  };
+
   private readonly onPointerDown = (e: PointerEvent): void => {
     if (!this.enabled || this.destroyed) return;
+    // Minimap clicks are owned by the minimap mousedown handler; never leak to arena.
+    if (this.isMinimapHit(e.clientX, e.clientY)) return;
     const ts = eventTimestampMs(e);
 
     if (e.button === 2) {
       e.preventDefault();
       // RMB cancels an in-progress Quick Cast with Indicator preview without casting.
       this.cancelAim();
+      if (this.activeIndicator !== null) {
+        this.setIndicator(null, null);
+      }
     }
 
     const world = this.updateCursorFromClient(e.clientX, e.clientY, ts);
@@ -214,6 +311,8 @@ export class InputManager {
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     if (!this.enabled || this.destroyed) return;
+    // While dragging on the minimap, arena cursor/move handling is suspended.
+    if (this.minimapDragging) return;
 
     const coalesced =
       typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : undefined;
@@ -291,24 +390,52 @@ export class InputManager {
     // Never hijack browser/OS modifier shortcuts (e.g. Ctrl+Tab).
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-    // Esc cancels an active indicator preview without casting.
-    if (this.activeAim && code === 'Escape') {
+    // Esc cancels an active indicator preview without casting or toggling pause.
+    if (code === 'Escape') {
+      if (this.activeIndicator !== null) {
+        e.preventDefault();
+        this.setIndicator(null, null);
+        return;
+      }
+      if (this.activeAim) {
+        e.preventDefault();
+        this.cancelAim();
+        return;
+      }
+    }
+
+    // League hold-to-center camera (Space by default).
+    if (this.keybinds.CENTER_CAMERA.length > 0 && code === this.keybinds.CENTER_CAMERA) {
       e.preventDefault();
-      this.cancelAim();
+      if (!e.repeat) {
+        this.spaceCameraHeld = true;
+        this.callbacks.onSpaceCameraChange?.(true);
+      }
       return;
     }
 
-    // Instant retry: Tab always retries; Space retries unless suppressed above;
-    // the configured RETRY binding is also honored.
+    // League camera lock toggle (Y by default).
+    if (this.keybinds.TOGGLE_CAM_LOCK.length > 0 && code === this.keybinds.TOGGLE_CAM_LOCK) {
+      e.preventDefault();
+      if (!e.repeat) {
+        this.callbacks.onToggleCameraLock?.();
+      }
+      return;
+    }
+
+    // Instant retry stays on Tab (or the configured RETRY key). Space is no
+    // longer a retry fallback — it is reserved for CENTER_CAMERA above.
     const retryMatches =
       !e.shiftKey &&
       (code === 'Tab' ||
-        code === 'Space' ||
         (this.keybinds.RETRY.length > 0 && code === this.keybinds.RETRY));
     if (retryMatches) {
       e.preventDefault();
       if (!e.repeat) {
         this.cancelAim();
+        if (this.activeIndicator !== null) {
+          this.setIndicator(null, null);
+        }
         this.callbacks.onRetry();
       }
       return;
@@ -322,12 +449,29 @@ export class InputManager {
     e.preventDefault();
     const ts = eventTimestampMs(e);
 
-    if (this.isAimAction(bound) && this.keybinds.quickCastWithIndicator) {
-      this.activeAim = { action: bound, code };
-      this.callbacks.onAimIndicatorChange({
-        action: bound,
-        cursorWorld: cloneVec(this.lastCursorWorld),
-      });
+    if (this.isAimAction(bound)) {
+      // Shift + Q/W/E/R = Quick Cast with Indicator (hold to preview, release to cast).
+      if (e.shiftKey) {
+        this.cancelAim();
+        this.setIndicator(bound, code);
+        return;
+      }
+
+      // Plain Q/W/E/R cancels any lingering indicator and uses instant Quick Cast
+      // (or the optional press-preview setting when enabled).
+      if (this.activeIndicator !== null) {
+        this.setIndicator(null, null);
+      }
+      if (this.keybinds.quickCastWithIndicator) {
+        this.cancelAim();
+        this.activeAim = { action: bound, code };
+        this.callbacks.onAimIndicatorChange({
+          action: bound,
+          cursorWorld: cloneVec(this.lastCursorWorld),
+        });
+        return;
+      }
+      this.emitCommand(ACTION_FOR_BOUND[bound], this.lastCursorWorld, ts);
       return;
     }
 
@@ -336,9 +480,27 @@ export class InputManager {
   };
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
-    if (!this.enabled || this.destroyed) return;
+    if (this.destroyed) return;
     const code = e.code || e.key;
     if (!code) return;
+
+    // Always release hold-to-center camera, even if input became disabled.
+    if (this.keybinds.CENTER_CAMERA.length > 0 && code === this.keybinds.CENTER_CAMERA) {
+      this.spaceCameraHeld = false;
+      this.callbacks.onSpaceCameraChange?.(false);
+      return;
+    }
+
+    if (!this.enabled) return;
+
+    // Shift + Q/W/E/R release: cast the previewed ability toward latest cursor.
+    const indicatorAbility = this.activeIndicator;
+    if (indicatorAbility !== null && code === this.activeIndicatorCode) {
+      const ts = eventTimestampMs(e);
+      this.setIndicator(null, null);
+      this.emitCommand(ACTION_FOR_BOUND[indicatorAbility], this.lastCursorWorld, ts);
+      return;
+    }
 
     const aim = this.activeAim;
     if (!aim || aim.code !== code) return;
@@ -353,7 +515,13 @@ export class InputManager {
   private readonly onWindowBlur = (): void => {
     this.rmbDown = false;
     this.activePointerId = null;
+    this.minimapDragging = false;
     this.cancelAim();
+    if (this.activeIndicator !== null) {
+      this.setIndicator(null, null);
+    }
+    this.spaceCameraHeld = false;
+    this.callbacks.onSpaceCameraChange?.(false);
   };
 
   // -------------------------------------------------------------------------
@@ -406,6 +574,25 @@ export class InputManager {
       });
     }
     return world;
+  }
+
+  private isMinimapHit(clientX: number, clientY: number): boolean {
+    const hitTest = this.callbacks.minimapHitTest;
+    if (!hitTest) return false;
+    try {
+      return !!hitTest(clientX, clientY);
+    } catch {
+      return false;
+    }
+  }
+
+  private setIndicator(next: IndicatorAbility, code: string | null): void {
+    const changed = this.activeIndicator !== next;
+    this.activeIndicator = next;
+    this.activeIndicatorCode = next === null ? null : code;
+    if (changed) {
+      this.callbacks.onIndicatorChange?.(next);
+    }
   }
 
   private cancelAim(): void {

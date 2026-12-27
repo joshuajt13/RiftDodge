@@ -2,10 +2,14 @@
  * Pure geometry, arena terrain model, and strict `W` terrain hit-testing.
  * Zero DOM / Canvas / browser dependencies — runs identically in Node and the browser.
  *
- * Summoner's Rift Mid Lane is parameterized in lane-aligned `(s, t)` coordinates:
- *   ud = (5/√34, -3/√34)  ≈ (0.8575, -0.5145)  Blue→Red lane direction (-30.96°)
- *   nt = (3/√34,  5/√34)  ≈ (0.5145,  0.8575)  lane-perpendicular (NW→SE river)
- *   world(s, t) = (0.8575*s + 0.5145*t, -0.5145*s + 0.8575*t)
+ * Summoner's Rift Mid Lane is parameterized in exact 45° lane-aligned `(s, t)` coordinates:
+ *   u = (√½, -√½)  = (+0.70710678, -0.70710678)  Blue→Red lane direction (-45° in Y-down)
+ *   n = (√½,  √½)  = (+0.70710678, +0.70710678)  lane-perpendicular (NW→SE river)
+ *   world(s, t) = ((s + t) * √½, (-s + t) * √½)
+ *
+ * Local origin `(0, 0)` is anchored at Riot Match-V5 SR midpoint `(7400.5, 7453)` so
+ * Blue T1 `(5846, 6396)` and Red T1 `(8955, 8510)` are exact point-symmetric at
+ * `(-1554.5, +1057)` / `(+1554.5, -1057)` — 1 world unit === 1 League unit.
  */
 
 import type {
@@ -20,13 +24,22 @@ import type {
 export const SIM_DT = 1 / 120;
 export const SIM_HZ = 120;
 
-export const ARENA_MIN_X = -1200;
-export const ARENA_MAX_X = 1200;
-export const ARENA_MIN_Y = -800;
-export const ARENA_MAX_Y = 800;
+export const SR_MID_ORIGIN_X = 7400.5;
+export const SR_MID_ORIGIN_Y = 7453.0;
+
+export const ARENA_MIN_X = -2800;
+export const ARENA_MAX_X = 2800;
+export const ARENA_MIN_Y = -2400;
+export const ARENA_MAX_Y = 2400;
 
 export const QIYANA_RADIUS = 65;
 export const DUMMY_RADIUS = 65;
+
+export const TURRET_RADIUS = 88.4;
+export const TURRET_ATTACK_RANGE_EDGE = 750;
+export const TURRET_RING_RADIUS = TURRET_ATTACK_RANGE_EDGE + TURRET_RADIUS; // 838.4 u
+/** Center-to-center aggro distance vs a 65 u champion (838.4 + 65 = 903.4 u). */
+export const TURRET_AGGRO_CENTER_DIST = TURRET_RING_RADIUS + QIYANA_RADIUS;
 
 export const W_GRAB_RANGE = 1100;
 export const W_SNAP_GUIDED = 24;
@@ -35,11 +48,21 @@ export const W_DASH_DIST = 300;
 export const W_DASH_SPEED = 1500;
 export const W_DASH_DURATION = W_DASH_DIST / W_DASH_SPEED;
 
-const SQRT34 = Math.sqrt(34);
-export const LANE_UX = 5 / SQRT34;
-export const LANE_UY = -3 / SQRT34;
-export const LANE_NX = 3 / SQRT34;
-export const LANE_NY = 5 / SQRT34;
+/** Exact 45° Summoner's Rift Mid Lane diagonal orthonormal basis. */
+export const LANE_UX = Math.SQRT1_2;
+export const LANE_UY = -Math.SQRT1_2;
+export const LANE_NX = Math.SQRT1_2;
+export const LANE_NY = Math.SQRT1_2;
+
+/** Riot Match-V5 SR coordinates (Y-up) -> local Canvas world coordinates (Y-down), 1 u = 1 LoL unit. */
+export function srToWorld(srX: number, srY: number): Vec2 {
+  return { x: srX - SR_MID_ORIGIN_X, y: SR_MID_ORIGIN_Y - srY };
+}
+
+/** Local Canvas world coordinates (Y-down) -> Riot Match-V5 SR coordinates (Y-up). */
+export function worldToSR(p: Vec2): Vec2 {
+  return { x: p.x + SR_MID_ORIGIN_X, y: SR_MID_ORIGIN_Y - p.y };
+}
 
 export interface STPoint {
   s: number;
@@ -359,17 +382,16 @@ function makePolygonZone(
   };
 }
 
-function makeCircleZone(
+function makeCircleZoneAtWorld(
   id: string,
   name: string,
   kind: TerrainZone['kind'],
   element: TerrainType,
   impassable: boolean,
   rDetonates: boolean,
-  centerST: STPoint,
+  center: Vec2,
   radius: number,
 ): TerrainZone {
-  const center = stToWorld(centerST.s, centerST.t);
   return {
     id,
     name,
@@ -385,56 +407,137 @@ function makeCircleZone(
   };
 }
 
+function stPoly(points: ReadonlyArray<readonly [number, number]>): STPoint[] {
+  return points.map(([s, t]) => ({ s, t }));
+}
+
 function buildTerrainZones(): TerrainZone[] {
-  const bushNW = chamferedRectST(-110, 110, -285, -210, 22);
-  const bushSE = chamferedRectST(-110, 110, 210, 285, 22);
-  const pixelNW = chamferedRectST(-55, 55, -560, -475, 14);
-  const pixelSE = chamferedRectST(-55, 55, 475, 560, 14);
+  // 22 exact Season 14 Summoner's Rift Mid Lane zones (1:1 League units, 45° (s, t) coordinates).
+  const wallNe = stPoly([
+    [495, -480], [1320, -480], [1380, -540], [1340, -820],
+    [1080, -850], [740, -850], [500, -790], [460, -515],
+  ]);
+  const wallNw = stPoly([
+    [-1320, -480], [-495, -480], [-460, -515], [-500, -790],
+    [-740, -850], [-1080, -850], [-1340, -820], [-1380, -540],
+  ]);
+  const wallSe = stPoly([
+    [495, 480], [1320, 480], [1380, 540], [1340, 820],
+    [1080, 850], [740, 850], [500, 790], [460, 515],
+  ]);
+  const wallSw = stPoly([
+    [-1320, 480], [-495, 480], [-460, 515], [-500, 790],
+    [-740, 850], [-1080, 850], [-1340, 820], [-1380, 540],
+  ]);
+  const wallBananaNw = stPoly([
+    [-1120, -1240], [-640, -1240], [-580, -1340],
+    [-620, -1620], [-940, -1660], [-1180, -1500],
+  ]);
+  const wallRaptorOuterNe = stPoly([
+    [640, -1240], [1160, -1240], [1240, -1480],
+    [1000, -1660], [620, -1620], [580, -1340],
+  ]);
+  const wallBananaSe = stPoly([
+    [640, 1240], [1120, 1240], [1180, 1500],
+    [940, 1660], [620, 1620], [580, 1340],
+  ]);
+  const wallRaptorOuterSw = stPoly([
+    [-1160, 1240], [-640, 1240], [-580, 1340],
+    [-620, 1620], [-1000, 1660], [-1240, 1480],
+  ]);
+  const wallBlueOuterNw = stPoly([
+    [-2420, -560], [-2080, -560], [-2040, -640],
+    [-2120, -900], [-2420, -900],
+  ]);
+  const wallBlueOuterSw = stPoly([
+    [-2420, 480], [-1940, 480], [-1900, 560],
+    [-1960, 850], [-2420, 850],
+  ]);
+  const wallRedOuterSe = stPoly([
+    [2080, 560], [2420, 560], [2420, 900],
+    [2120, 900], [2040, 640],
+  ]);
+  const wallRedOuterNe = stPoly([
+    [1940, -480], [2420, -480], [2420, -850],
+    [1960, -850], [1900, -560],
+  ]);
 
-  const riverNW: STPoint[] = [
-    { s: -225, t: -295 },
-    { s: 225, t: -295 },
-    { s: 225, t: -560 },
-    { s: 420, t: -560 },
-    { s: 420, t: -950 },
-    { s: -420, t: -950 },
-    { s: -420, t: -560 },
-    { s: -225, t: -560 },
-  ];
-  const riverSE: STPoint[] = [
-    { s: -225, t: 295 },
-    { s: 225, t: 295 },
-    { s: 225, t: 560 },
-    { s: 420, t: 560 },
-    { s: 420, t: 950 },
-    { s: -420, t: 950 },
-    { s: -420, t: 560 },
-    { s: -225, t: 560 },
-  ];
+  const riverNW = stPoly([
+    [-455, -580], [455, -580], [495, -860], [575, -960],
+    [575, -2050], [-575, -2050], [-575, -960], [-495, -860],
+  ]);
+  const riverSE = stPoly([
+    [-455, 580], [455, 580], [495, 860], [575, 960],
+    [575, 2050], [-575, 2050], [-575, 960], [-495, 860],
+  ]);
 
-  const wallNE = chamferedRectST(235, 660, -560, -245, 55);
-  const wallNW = chamferedRectST(-660, -235, -560, -245, 55);
-  const wallSE = chamferedRectST(235, 660, 245, 560, 55);
-  const wallSW = chamferedRectST(-660, -235, 245, 560, 55);
+  const bushNW = chamferedRectST(-175, 175, -615, -490, 28);
+  const bushSE = chamferedRectST(-175, 175, 490, 615, 28);
+  const pixelNW = chamferedRectST(-95, 95, -1180, -1040, 28);
+  const pixelSE = chamferedRectST(-95, 95, 1040, 1180, 28);
+  const bushBananaNw = stPoly([
+    [-1020, -1125], [-670, -1125], [-620, -1185],
+    [-665, -1235], [-1020, -1235], [-1065, -1180],
+  ]);
+  const bushBananaSe = stPoly([
+    [670, 1125], [1020, 1125], [1065, 1180],
+    [1020, 1235], [665, 1235], [620, 1185],
+  ]);
 
   return [
-    makePolygonZone('bush_nw', 'NW Mid Side Bush', 'bush', 'grass', false, true, bushNW),
-    makePolygonZone('bush_se', 'SE Mid Side Bush', 'bush', 'grass', false, true, bushSE),
-    makePolygonZone('river_nw', 'NW River', 'river', 'ice', false, true, riverNW),
-    makePolygonZone('river_se', 'SE River', 'river', 'ice', false, true, riverSE),
+    makePolygonZone('wall_ne', 'NE Red Raptor Wall', 'wall', 'rock', true, true, wallNe),
+    makePolygonZone('wall_nw', 'NW Blue Top-Jungle Wall', 'wall', 'rock', true, true, wallNw),
+    makePolygonZone('wall_se', 'SE Red Bot-Jungle Wall', 'wall', 'rock', true, true, wallSe),
+    makePolygonZone('wall_sw', 'SW Blue Raptor Wall', 'wall', 'rock', true, true, wallSw),
+    makePolygonZone('wall_banana_nw', 'NW River Banana Wall', 'wall', 'rock', true, true, wallBananaNw),
+    makePolygonZone('wall_raptor_outer_ne', 'NE Outer Raptor Wall', 'wall', 'rock', true, true, wallRaptorOuterNe),
+    makePolygonZone('wall_banana_se', 'SE River Banana Wall', 'wall', 'rock', true, true, wallBananaSe),
+    makePolygonZone('wall_raptor_outer_sw', 'SW Outer Raptor Wall', 'wall', 'rock', true, true, wallRaptorOuterSw),
+    makePolygonZone('wall_blue_outer_nw', 'Blue Outer NW Lane Wall', 'wall', 'rock', true, true, wallBlueOuterNw),
+    makePolygonZone('wall_blue_outer_sw', 'Blue Outer SW Lane Wall', 'wall', 'rock', true, true, wallBlueOuterSw),
+    makePolygonZone('wall_red_outer_se', 'Red Outer SE Lane Wall', 'wall', 'rock', true, true, wallRedOuterSe),
+    makePolygonZone('wall_red_outer_ne', 'Red Outer NE Lane Wall', 'wall', 'rock', true, true, wallRedOuterNe),
+    makePolygonZone('river_nw', 'NW Baron River', 'river', 'ice', false, true, riverNW),
+    makePolygonZone('river_se', 'SE Dragon River', 'river', 'ice', false, true, riverSE),
+    makePolygonZone('bush_nw', 'NW Mid River Bush (S14)', 'bush', 'grass', false, true, bushNW),
+    makePolygonZone('bush_se', 'SE Mid River Bush (S14)', 'bush', 'grass', false, true, bushSE),
     makePolygonZone('bush_pixel_nw', 'NW River Pixel Bush', 'bush', 'grass', false, true, pixelNW),
     makePolygonZone('bush_pixel_se', 'SE River Pixel Bush', 'bush', 'grass', false, true, pixelSE),
-    makePolygonZone('wall_ne', 'NE Raptor Wall', 'wall', 'rock', true, true, wallNE),
-    makePolygonZone('wall_nw', 'NW Banana Wall', 'wall', 'rock', true, true, wallNW),
-    makePolygonZone('wall_se', 'SE Banana Wall', 'wall', 'rock', true, true, wallSE),
-    makePolygonZone('wall_sw', 'SW Raptor Wall', 'wall', 'rock', true, true, wallSW),
-    makeCircleZone('turret_blue', 'Blue Mid T1 Turret', 'turret', 'rock', true, true, { s: -860, t: 0 }, 88),
-    makeCircleZone('turret_red', 'Red Mid T1 Turret', 'turret', 'rock', true, true, { s: 860, t: 0 }, 88),
+    makePolygonZone('bush_banana_nw', 'NW Banana Bush', 'bush', 'grass', false, true, bushBananaNw),
+    makePolygonZone('bush_banana_se', 'SE Banana Bush', 'bush', 'grass', false, true, bushBananaSe),
+    makeCircleZoneAtWorld(
+      'turret_blue',
+      'Blue Mid T1 Turret',
+      'turret',
+      'rock',
+      true,
+      true,
+      srToWorld(5846, 6396),
+      TURRET_RADIUS,
+    ),
+    makeCircleZoneAtWorld(
+      'turret_red',
+      'Red Mid T1 Turret',
+      'turret',
+      'rock',
+      true,
+      true,
+      srToWorld(8955, 8510),
+      TURRET_RADIUS,
+    ),
   ];
 }
 
 export const TERRAIN_ZONES: TerrainZone[] = buildTerrainZones();
 export const IMPASSABLE_ZONES: TerrainZone[] = TERRAIN_ZONES.filter((z) => z.impassable);
+
+/** Decorative non-colliding flame brazier anchors perched on the 4 mid-facing stone wall corners. */
+export const BRAZIER_ANCHORS: ReadonlyArray<{ id: string; pos: Vec2 }> = [
+  { id: 'brazier_ne', pos: stToWorld(485, -505) },
+  { id: 'brazier_nw', pos: stToWorld(-485, -505) },
+  { id: 'brazier_se', pos: stToWorld(485, 505) },
+  { id: 'brazier_sw', pos: stToWorld(-485, 505) },
+];
 
 export function getTerrainZones(): TerrainZone[] {
   return TERRAIN_ZONES;

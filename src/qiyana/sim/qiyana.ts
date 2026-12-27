@@ -39,6 +39,7 @@ import {
 import type {
   AaCancelQuality,
   AttemptTracker,
+  BootsTier,
   ChampionState,
   DamageOptions,
   DummyBehavior,
@@ -66,16 +67,16 @@ export const FLASH_COOLDOWN_S = 300;
 export const IGNITE_COOLDOWN_S = 180;
 export const HYDRA_COOLDOWN_S = 10;
 
-export const Q_BASE_RANGE = 485;
+export const Q_BASE_RANGE = 525;
 export const Q_BASE_SPEED = 2200;
 export const Q_BASE_HALF_WIDTH = 70;
 export const Q_ELEM_PHASE1_RANGE = 525;
-export const Q_ELEM_PHASE2_RANGE = 300;
+export const Q_ELEM_PHASE2_RANGE = 340;
 export const Q_ELEM_SPEED = 2000;
 export const Q_ELEM_HALF_WIDTH_1 = 70;
 export const Q_ELEM_HALF_WIDTH_2 = 85;
 
-export const E_DASH_DISTANCE = 550;
+export const E_DASH_DISTANCE = 650;
 export const E_RANGE = 650;
 export const E_HOVER_TOLERANCE = 85;
 export const E_HIT_RADIUS = 120;
@@ -90,11 +91,16 @@ export const R_KNOCKBACK_SPEED = 1800;
 export const R_ROCK_PRIME_MS = 100;
 export const R_OTHER_PRIME_MS = 120;
 export const R_ROCK_BLAST_THICKNESS = 175;
-export const R_ROCK_PERIMETER_REACH = 950;
+export const R_ROCK_PERIMETER_REACH = 1200;
 export const R_ROCK_PROPAGATION_SPEED = 3000;
 export const R_OTHER_BLAST_RADIUS = 650;
 export const R_OTHER_EDGE_MARGIN = 120;
 export const R_STUN_MS = 1000;
+
+export const QIYANA_BASE_MS = 335;
+export const BOOTS_MS_BONUS: Record<BootsTier, number> = { none: 0, tier1: 25, tier2: 45 };
+/** Duration (ms) of the W terrain->ring-blade elemental siphon beam VFX. */
+export const W_SIPHON_DURATION_MS = 320;
 
 export const FLASH_RANGE = 400;
 
@@ -109,7 +115,14 @@ export const HYDRA_RADIUS = 450;
 export const HYDRA_ANIM_MS = 120;
 
 export const AA_EDGE_RANGE = 150;
-export const AA_CENTER_RANGE = AA_EDGE_RANGE + QIYANA_RADIUS + DUMMY_RADIUS; // 280 u
+/** W passive empowered attack range bonus while holding an element (175 u edge / 305 u center). */
+export const AA_EMPOWERED_BONUS_RANGE = 25;
+export const AA_CENTER_RANGE = AA_EDGE_RANGE + QIYANA_RADIUS + DUMMY_RADIUS; // 280 u unempowered
+
+export function aaCenterRange(champ: ChampionState): number {
+  const bonus = champ.element !== 'none' ? AA_EMPOWERED_BONUS_RANGE : 0;
+  return AA_EDGE_RANGE + bonus + QIYANA_RADIUS + DUMMY_RADIUS;
+}
 export const AA_BACKSWING_MS = 140;
 export const AA_HOVER_RADIUS = 80;
 
@@ -143,7 +156,7 @@ export const PRE6_PROFILE: ChampionProfile = {
   baseAD: 72,
   bonusAD: 18,
   totalAD: 90,
-  baseMS: 360,
+  baseMS: QIYANA_BASE_MS + BOOTS_MS_BONUS.tier1,
   baseAS: 0.72,
   baseWindupMs: 200,
   empoweredAS: 0.83,
@@ -155,7 +168,7 @@ export const LV6_PROFILE: ChampionProfile = {
   baseAD: 84,
   bonusAD: 76,
   totalAD: 160,
-  baseMS: 380,
+  baseMS: QIYANA_BASE_MS + BOOTS_MS_BONUS.tier2,
   baseAS: 0.85,
   baseWindupMs: 180,
   empoweredAS: 0.98,
@@ -170,8 +183,10 @@ export function createChampion(
   profileName: LevelProfile,
   startElement: Element,
   pos: Vec2,
+  bootsTier?: BootsTier,
 ): ChampionState {
   const profile = profileFor(profileName);
+  const resolvedBoots: BootsTier = bootsTier ?? (profileName === 'lv6' ? 'tier2' : 'tier1');
   const champ: ChampionState = {
     id: 'qiyana',
     pos: { x: pos.x, y: pos.y },
@@ -184,8 +199,9 @@ export function createChampion(
     baseAD: profile.baseAD,
     bonusAD: profile.bonusAD,
     totalAD: profile.totalAD,
-    baseMS: profile.baseMS,
-    currentMS: profile.baseMS,
+    bootsTier: resolvedBoots,
+    baseMS: QIYANA_BASE_MS + BOOTS_MS_BONUS[resolvedBoots],
+    currentMS: QIYANA_BASE_MS + BOOTS_MS_BONUS[resolvedBoots],
     baseAS: profile.baseAS,
     currentAS: profile.baseAS,
     windupMs: profile.baseWindupMs,
@@ -219,6 +235,9 @@ export function createChampion(
     hydraAnimMs: 0,
     state: 'idle',
     facing: { x: 1, y: 0 },
+    facingAngle: 0,
+    isMoving: false,
+    velocity: { x: 0, y: 0 },
   };
   refreshChampionStats(champ);
   return champ;
@@ -325,7 +344,8 @@ export function refreshChampionStats(champ: ChampionState): void {
   champ.baseAD = profile.baseAD;
   champ.bonusAD = profile.bonusAD;
   champ.totalAD = profile.totalAD;
-  champ.baseMS = profile.baseMS;
+  champ.baseMS = QIYANA_BASE_MS + BOOTS_MS_BONUS[champ.bootsTier];
+  champ.facingAngle = Math.atan2(champ.facing.y, champ.facing.x);
   champ.baseAS = profile.baseAS;
   champ.currentAS = computeCurrentAS(champ);
   champ.windupMs = computeWindupMs(champ);
@@ -596,6 +616,7 @@ export function handleWInput(rt: SimRuntime, cursor: Vec2, snapRadiusOverride?: 
   champ.wDash = {
     element,
     zoneId: zone.id,
+    grabPoint: { ...matchedPoint },
     from,
     to: resolved,
     dir,
@@ -606,6 +627,12 @@ export function handleWInput(rt: SimRuntime, cursor: Vec2, snapRadiusOverride?: 
     qBufferCursor: null,
   };
   champ.facing = dir;
+  state.wSiphon = {
+    grabPoint: { ...matchedPoint },
+    element,
+    startedAtMs: state.timeMs,
+    durationMs: W_SIPHON_DURATION_MS,
+  };
 
   rt.tracker.grabs.push({
     timeMs: state.timeMs,
@@ -1707,9 +1734,10 @@ export function updateAA(rt: SimRuntime, dt: number): void {
   if (aa.phase === 'idle' || aa.phase === 'approach') {
     if (champ.attackTargetId === dummy.id) {
       const dist = distance(champ.pos, dummy.pos);
-      if (dist <= AA_CENTER_RANGE + 1e-6 && aa.aaCooldownMs <= 1e-6) {
+      const aaRange = aaCenterRange(champ);
+      if (dist <= aaRange + 1e-6 && aa.aaCooldownMs <= 1e-6) {
         startAAWindup(rt, dummy);
-      } else if (dist > AA_CENTER_RANGE + 1e-6) {
+      } else if (dist > aaRange + 1e-6) {
         aa.phase = 'approach';
       } else {
         aa.phase = 'idle';
@@ -1789,19 +1817,24 @@ export function updateChampionMovement(rt: SimRuntime, dt: number): void {
       return;
     }
     const dir = normalize(sub(dummy.pos, champ.pos));
+    champ.facing = dir;
+    champ.facingAngle = Math.atan2(dir.y, dir.x);
     champ.pos = moveCircleWithSliding(champ.pos, scale(dir, Math.min(step, d)), champ.radius);
     return;
   }
 
   // Auto-attack approach.
+  const aaRange = aaCenterRange(champ);
   if (champ.attackTargetId === dummy?.id && dummy && dummy.alive) {
     const a = champ.aa;
-    if (a.phase === 'approach' || (a.phase === 'idle' && distance(champ.pos, dummy.pos) > AA_CENTER_RANGE)) {
+    if (a.phase === 'approach' || (a.phase === 'idle' && distance(champ.pos, dummy.pos) > aaRange)) {
       const d = distance(champ.pos, dummy.pos);
-      if (d > AA_CENTER_RANGE) {
+      if (d > aaRange) {
         const dir = normalize(sub(dummy.pos, champ.pos));
-        const moveStep = Math.min(step, Math.max(0, d - (AA_CENTER_RANGE - 4)));
+        const moveStep = Math.min(step, Math.max(0, d - (aaRange - 4)));
         if (moveStep > 0) {
+          champ.facing = dir;
+          champ.facingAngle = Math.atan2(dir.y, dir.x);
           champ.pos = moveCircleWithSliding(champ.pos, scale(dir, moveStep), champ.radius);
         }
       }
@@ -1817,6 +1850,8 @@ export function updateChampionMovement(rt: SimRuntime, dt: number): void {
       return;
     }
     const dir = normalize(sub(champ.moveTarget, champ.pos));
+    champ.facing = dir;
+    champ.facingAngle = Math.atan2(dir.y, dir.x);
     const moveStep = Math.min(step, d);
     champ.pos = moveCircleWithSliding(champ.pos, scale(dir, moveStep), champ.radius);
     if (distance(champ.pos, champ.moveTarget) <= 3) {
@@ -1954,6 +1989,9 @@ function behaviorSpeed(b: DummyBehavior): number | null {
 // ---------------------------------------------------------------------------
 
 export function updateVisualEffects(state: SimState): void {
+  if (state.wSiphon && state.timeMs >= state.wSiphon.startedAtMs + state.wSiphon.durationMs) {
+    state.wSiphon = null;
+  }
   if (state.visualEffects.length === 0) return;
   state.visualEffects = state.visualEffects.filter((fx) => fx.createdAtMs + fx.durationMs > state.timeMs);
 }

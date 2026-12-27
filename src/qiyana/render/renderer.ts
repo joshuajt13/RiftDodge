@@ -3,7 +3,8 @@
  *
  * Public contract consumed by `src/main.ts`:
  *   - `RenderOptions`
- *   - `CanvasRenderer` (`resize`, `screenToWorld`, `worldToScreen`, `render`)
+ *   - `CanvasRenderer` (`resize`, `screenToWorld`, `worldToScreen`, `render`,
+ *     `minimapHitTest`, `minimapClientToWorld`, `getCameraMode`)
  */
 
 import {
@@ -25,7 +26,12 @@ import type {
 } from '../sim/types';
 import { ArenaRenderer } from './arenaRenderer';
 import { Camera } from './camera';
+import type { CameraMode } from './camera';
+import { MinimapRenderer } from './minimapRenderer';
+import type { CanvasClientRect } from './minimapRenderer';
 import { VfxRenderer } from './vfxRenderer';
+
+export type IndicatorAbility = 'Q' | 'W' | 'E' | 'R' | null;
 
 export interface RenderOptions {
   showGhostHints: boolean;
@@ -38,6 +44,8 @@ export interface RenderOptions {
     label: string;
     expiresAtMs: number;
   } | null;
+  showTurretRanges?: boolean;
+  indicatorAbility?: IndicatorAbility;
 }
 
 export interface HoverInfo {
@@ -71,7 +79,12 @@ export interface RenderFrameInfo {
   timeMs: number;
   hover: HoverInfo;
   guided: GuidedInfo;
+  showTurretRanges: boolean;
+  indicatorAbility: IndicatorAbility;
 }
+
+/** Frame context passed to arena / VFX / minimap renderers. */
+export type RenderFrameContext = RenderFrameInfo;
 
 function emptyGuidedInfo(): GuidedInfo {
   return {
@@ -359,6 +372,7 @@ export class CanvasRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly arenaRenderer: ArenaRenderer;
   private readonly vfxRenderer: VfxRenderer;
+  private readonly minimapRenderer: MinimapRenderer;
   private readonly handleResize: () => void;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -370,6 +384,7 @@ export class CanvasRenderer {
     this.camera = new Camera(canvas);
     this.arenaRenderer = new ArenaRenderer();
     this.vfxRenderer = new VfxRenderer();
+    this.minimapRenderer = new MinimapRenderer();
 
     this.handleResize = () => this.resize();
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -393,6 +408,43 @@ export class CanvasRenderer {
     return this.camera.worldToScreen(world);
   }
 
+  public getCameraMode(): CameraMode {
+    return this.camera.mode;
+  }
+
+  private readCanvasClientRect(): CanvasClientRect {
+    if (typeof this.canvas.getBoundingClientRect === 'function') {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        left: Number(rect.left) || 0,
+        top: Number(rect.top) || 0,
+        width: Number(rect.width) || 0,
+        height: Number(rect.height) || 0,
+      };
+    }
+    return { left: 0, top: 0, width: this.camera.width, height: this.camera.height };
+  }
+
+  /** True when browser client coordinates fall over the bottom-right minimap. */
+  public minimapHitTest(clientX: number, clientY: number): boolean {
+    return this.minimapRenderer.hitTest(
+      this.camera,
+      clientX,
+      clientY,
+      this.readCanvasClientRect(),
+    );
+  }
+
+  /** Browser client coordinates -> world coordinate when over the minimap, else `null`. */
+  public minimapClientToWorld(clientX: number, clientY: number): Vec2 | null {
+    return this.minimapRenderer.clientToWorld(
+      this.camera,
+      clientX,
+      clientY,
+      this.readCanvasClientRect(),
+    );
+  }
+
   public render(state: SimState, options: RenderOptions): void {
     this.camera.syncSize();
     const ctx = this.ctx;
@@ -407,14 +459,17 @@ export class CanvasRenderer {
 
     const guided = computeGuidedInfo(state);
     const hover = computeHover(state, options, guided);
-    const frame: RenderFrameInfo = {
+    const frame: RenderFrameContext = {
       timeMs: state.timeMs,
       hover,
       guided,
+      showTurretRanges: options.showTurretRanges ?? true,
+      indicatorAbility: options.indicatorAbility ?? null,
     };
 
     this.arenaRenderer.render(ctx, state, camera, frame);
     this.vfxRenderer.render(ctx, state, camera, options, frame);
+    this.minimapRenderer.render(ctx, camera, state);
   }
 
   /** Optional teardown for hot-reload / remount scenarios. */

@@ -12,7 +12,9 @@ export interface Vec2 {
 }
 
 export type Element = 'none' | 'rock' | 'ice' | 'grass';
+export type ElementType = Element;
 export type TerrainType = 'rock' | 'ice' | 'grass';
+export type BootsTier = 'none' | 'tier1' | 'tier2';
 export type DrillMode = 'guided' | 'challenge' | 'sandbox';
 export type LevelProfile = 'pre6' | 'lv6';
 export type Grade = 'S+' | 'S' | 'A' | 'B' | 'C' | 'FAIL';
@@ -182,6 +184,8 @@ export interface EDashState {
 export interface WDashState {
   element: TerrainType;
   zoneId: string;
+  /** Exact terrain point grabbed by W (terrain face or cursor when strictly inside). */
+  grabPoint: Vec2;
   from: Vec2;
   to: Vec2;
   dir: Vec2;
@@ -190,6 +194,14 @@ export interface WDashState {
   qBuffered: boolean;
   qBufferTimeMs: number | null;
   qBufferCursor: Vec2 | null;
+}
+
+/** Timed elemental siphon beam from the grabbed terrain point into Qiyana's ring-blade. */
+export interface ActiveWSiphonVfx {
+  grabPoint: Vec2;
+  element: ElementType;
+  startedAtMs: number;
+  durationMs: number;
 }
 
 export interface RTerrainHit {
@@ -236,6 +248,7 @@ export interface ChampionState {
   baseAD: number;
   bonusAD: number;
   totalAD: number;
+  bootsTier: BootsTier;
   baseMS: number;
   currentMS: number;
   baseAS: number;
@@ -270,6 +283,12 @@ export interface ChampionState {
   /** Derived high-level action summary for HUD/render. */
   state: 'idle' | 'moving' | 'dashing_w' | 'dashing_e' | 'casting_r' | 'attacking' | 'walk_to_e';
   facing: Vec2;
+  /** Facing angle in radians (`atan2(facing.y, facing.x)`) for the 2.5D walking model. */
+  facingAngle: number;
+  /** True while Qiyana translated this tick (walking / sliding / dashing). */
+  isMoving: boolean;
+  /** Ground velocity in League units per second (derived from per-tick displacement). */
+  velocity: Vec2;
 }
 
 export type DummyBehavior =
@@ -442,6 +461,7 @@ export interface DrillDef {
   startCursor: Vec2;
   wCooldownOverride?: number;
   requiresKill: boolean;
+  bootsTier?: BootsTier;
   expectedCombo: string[];
   steps: DrillStepDef[];
   ghostWaypoints: GhostWaypoint[];
@@ -686,6 +706,8 @@ export interface SimState {
   projectiles: Projectile[];
   visualEffects: VisualEffect[];
   stealthCanopies: StealthCanopy[];
+  /** Active W terrain->ring-blade siphon beam (cleared once its duration elapses). */
+  wSiphon: ActiveWSiphonVfx | null;
   terrain: TerrainZone[];
   events: SimEvent[];
   completedStepIds: string[];

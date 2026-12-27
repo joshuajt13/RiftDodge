@@ -3,7 +3,8 @@
  *
  * Renders:
  *  - Top bar: brand, drill selector (Pre-6 / Level 6+ + Sandbox), mode toggle,
- *    tempo pills, ghost-hints toggle, mute, settings, retry.
+ *    tempo pills, ghost-hints toggle, camera-lock pill (Y), turret-range
+ *    toggle pill, mute, settings, retry.
  *  - Top-left drill objective card: drill name, par, live timer, step chips
  *    (green = done, gold = active), and Drill 1 live terrain flick prompt.
  *  - Bottom-center authentic Qiyana ability HUD: element emblem, Royal Privilege
@@ -16,6 +17,7 @@
 import { DRILLS } from '../sim/drills';
 import type {
   AttemptTracker,
+  BootsTier,
   DrillDef,
   DrillMode,
   Element,
@@ -31,6 +33,9 @@ export interface HudCallbacks {
   onModeSelect: (mode: DrillMode) => void;
   onTempoSelect: (tempo: number) => void;
   onGhostHintsToggle: (enabled: boolean) => void;
+  onToggleCameraLock: () => void;
+  onToggleTurretRanges: () => void;
+  onBootsTierChange: (tier: BootsTier) => void;
   onMuteToggle: (muted: boolean) => void;
   onOpenSettings: () => void;
   onRetry: () => void;
@@ -48,7 +53,8 @@ export interface TickerEntry {
 export type ToastKind = 'error' | 'success' | 'info' | 'gold';
 
 type SlotKey = 'q' | 'w' | 'e' | 'r' | 'd' | 'f' | 'hydra';
-type BindKey = SlotKey | 'attack' | 'stop' | 'retry' | 'retryAlt';
+type BindKey = SlotKey | 'attack' | 'stop' | 'retry' | 'toggleCam' | 'centerCam';
+type HudCameraMode = 'locked' | 'free';
 
 type StepState = 'done' | 'active' | 'pending';
 
@@ -107,7 +113,8 @@ const DEFAULT_KEY_CODE: Record<BindKey, string> = {
   attack: 'KeyA',
   stop: 'KeyS',
   retry: 'Tab',
-  retryAlt: 'Space',
+  toggleCam: 'KeyY',
+  centerCam: 'Space',
 };
 
 const KEY_CANDIDATES: Record<BindKey, string[]> = {
@@ -121,7 +128,8 @@ const KEY_CANDIDATES: Record<BindKey, string[]> = {
   attack: ['ATTACK_MOVE', 'attackMove', 'attack', 'A', 'a', 'keyA'],
   stop: ['STOP', 'stop', 'S', 's', 'keyS'],
   retry: ['RETRY', 'retry', 'tab', 'retryKey', 'retryPrimary'],
-  retryAlt: ['retryAlt', 'space', 'retrySecondary', 'retrySpace'],
+  toggleCam: ['TOGGLE_CAM_LOCK', 'toggleCamLock', 'toggleCam', 'cameraLock'],
+  centerCam: ['CENTER_CAMERA', 'centerCamera', 'centerCam'],
 };
 
 const CD_MAX: Record<SlotKey, number> = {
@@ -250,6 +258,8 @@ interface KeyLabels {
   attack: string;
   stop: string;
   retry: string;
+  toggleCam: string;
+  centerCam: string;
 }
 
 function resolveKeyLabels(cfg: KeybindConfig | null | undefined): KeyLabels {
@@ -264,6 +274,8 @@ function resolveKeyLabels(cfg: KeybindConfig | null | undefined): KeyLabels {
     attack: formatKeyLabel(rawKeyCode(cfg, 'attack')),
     stop: formatKeyLabel(rawKeyCode(cfg, 'stop')),
     retry: formatKeyLabel(rawKeyCode(cfg, 'retry')),
+    toggleCam: formatKeyLabel(rawKeyCode(cfg, 'toggleCam')),
+    centerCam: formatKeyLabel(rawKeyCode(cfg, 'centerCam')),
   };
 }
 
@@ -437,6 +449,10 @@ export class Hud {
   private ghostHintsEnabled = true;
   private muted = false;
   private labels: KeyLabels = resolveKeyLabels(null);
+  private cameraMode: HudCameraMode = 'locked';
+  private turretRanges = true;
+  private bootsTier: BootsTier = 'tier1';
+  private readonly listenerController = new AbortController();
 
   private tickerEntries: TickerEntry[] = [];
   private toastTimers = new Set<number>();
@@ -448,7 +464,13 @@ export class Hud {
   private modeButtons = new Map<DrillMode, HTMLButtonElement>();
   private tempoButtons = new Map<string, HTMLButtonElement>();
   private ghostButton!: HTMLButtonElement;
+  private cameraButton!: HTMLButtonElement;
+  private cameraKeySpan!: HTMLSpanElement;
+  private cameraText!: HTMLSpanElement;
+  private turretButton!: HTMLButtonElement;
+  private turretText!: HTMLSpanElement;
   private muteButton!: HTMLButtonElement;
+  private retryButton!: HTMLButtonElement;
   private retryKeySpan!: HTMLSpanElement;
 
   private objectiveCard!: HTMLElement;
@@ -461,6 +483,8 @@ export class Hud {
   private promptFlickTime!: HTMLSpanElement;
   private chipsWrap!: HTMLDivElement;
   private sandboxTips!: HTMLDivElement;
+  private bootsBar!: HTMLDivElement;
+  private bootsButtons = new Map<BootsTier, HTMLButtonElement>();
   private parEl!: HTMLSpanElement;
   private progressEl!: HTMLSpanElement;
 
@@ -491,6 +515,9 @@ export class Hud {
     this.setMode('guided');
     this.setTempo(1);
     this.setGhostHints(true);
+    this.setCameraMode('locked');
+    this.setTurretRanges(true);
+    this.setBootsTier('tier1');
     this.setMuted(false);
   }
 
@@ -601,7 +628,7 @@ export class Hud {
     ghostIcon.style.display = 'inline-flex';
     ghostIcon.style.width = '14px';
     ghostIcon.style.height = '14px';
-    const ghostText = h('span');
+    const ghostText = h('span', 'ghost-text');
     ghostText.textContent = 'Ghost Hints';
     ghostBtn.append(ghostIcon, ghostText);
     ghostBtn.addEventListener('click', () => {
@@ -610,6 +637,49 @@ export class Hud {
       ghostBtn.blur();
     });
     this.ghostButton = ghostBtn;
+
+    // Camera lock pill (Y)
+    const camBtn = h('button', 'pill-btn cam-lock-pill');
+    camBtn.type = 'button';
+    camBtn.dataset.cameraMode = 'locked';
+    camBtn.setAttribute('aria-pressed', 'true');
+    camBtn.title = 'Toggle Camera Lock (Y)';
+    const camKey = h('span', 'pill-key');
+    camKey.textContent = this.labels.toggleCam;
+    const camText = h('span', 'pill-text');
+    camText.textContent = 'Cam: Locked';
+    camBtn.append(camKey, camText);
+    camBtn.addEventListener(
+      'click',
+      () => {
+        this.callbacks.onToggleCameraLock();
+        camBtn.blur();
+      },
+      { signal: this.listenerController.signal },
+    );
+    this.cameraButton = camBtn;
+    this.cameraKeySpan = camKey;
+    this.cameraText = camText;
+
+    // Turret attack-range ring toggle pill
+    const turretBtn = h('button', 'pill-btn turret-range-pill');
+    turretBtn.type = 'button';
+    turretBtn.dataset.enabled = 'true';
+    turretBtn.setAttribute('aria-pressed', 'true');
+    turretBtn.title = 'Toggle Turret Attack Range Rings';
+    const turretText = h('span', 'pill-text');
+    turretText.textContent = 'Turret Rings: ON';
+    turretBtn.append(turretText);
+    turretBtn.addEventListener(
+      'click',
+      () => {
+        this.callbacks.onToggleTurretRanges();
+        turretBtn.blur();
+      },
+      { signal: this.listenerController.signal },
+    );
+    this.turretButton = turretBtn;
+    this.turretText = turretText;
 
     // Mute toggle
     const muteBtn = h('button', 'icon-btn mute-btn', ICON_SOUND_ON);
@@ -635,7 +705,7 @@ export class Hud {
     // Retry
     const retryBtn = h('button', 'retry-btn');
     retryBtn.type = 'button';
-    retryBtn.title = 'Instant Retry (Tab / Space)';
+    retryBtn.title = 'Instant Retry (Tab)';
     const retryKey = h('span', 'retry-key');
     retryKey.textContent = 'Tab';
     const retryLabel = h('span');
@@ -646,12 +716,15 @@ export class Hud {
       retryBtn.blur();
     });
     this.retryKeySpan = retryKey;
+    this.retryButton = retryBtn;
 
     controls.append(
       selectWrap,
       modeSeg,
       tempoSeg,
       ghostBtn,
+      camBtn,
+      turretBtn,
       muteBtn,
       settingsBtn,
       retryBtn,
@@ -691,7 +764,40 @@ export class Hud {
     sandboxTips.innerHTML =
       '<span><b>W</b> — flick onto Rock Wall / Ice River / Grass Brush to grab &amp; dash</span>' +
       '<span><b>E → Q</b> — press Q mid-dash to buffer auto-aimed Q</span>' +
-      '<span><b>R → F</b> — Flash inside the 250ms R windup to slide origin</span>';
+      '<span><b>R → F</b> — Flash inside the 250ms R windup to slide origin</span>' +
+      '<span><b>Shift + Q/W/E/R</b> — Quick Cast with Indicator (release to cast, RMB/Esc cancels)</span>' +
+      '<span><b>Y</b> Cam · <b>Space</b> Hold Center · <b>Wheel</b> Zoom · <b>Minimap</b> LMB pan / RMB move</span>';
+
+    const bootsBar = h('div', 'sandbox-boots hidden');
+    bootsBar.setAttribute('aria-label', 'Boots tier');
+    const bootsLabel = h('span', 'boots-label', 'Boots');
+    const bootsSeg = h('div', 'segmented boots-seg');
+    bootsSeg.setAttribute('role', 'group');
+    bootsSeg.setAttribute('aria-label', 'Boots tier move speed');
+    const bootOptions: Array<{ tier: BootsTier; label: string }> = [
+      { tier: 'none', label: 'No Boots (335)' },
+      { tier: 'tier1', label: 'Tier 1 (360)' },
+      { tier: 'tier2', label: 'Tier 2 (380)' },
+    ];
+    for (const option of bootOptions) {
+      const btn = h('button', 'seg-btn');
+      btn.type = 'button';
+      btn.dataset.bootsTier = option.tier;
+      btn.textContent = option.label;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener(
+        'click',
+        () => {
+          this.setBootsTier(option.tier);
+          this.callbacks.onBootsTierChange(option.tier);
+          btn.blur();
+        },
+        { signal: this.listenerController.signal },
+      );
+      this.bootsButtons.set(option.tier, btn);
+      bootsSeg.appendChild(btn);
+    }
+    bootsBar.append(bootsLabel, bootsSeg);
 
     const foot = h('div', 'objective-foot');
     const par = h('span', 'objective-par');
@@ -700,7 +806,7 @@ export class Hud {
     progress.textContent = '';
     foot.append(par, progress);
 
-    card.append(head, title, desc, promptBanner, chipsWrap, sandboxTips, foot);
+    card.append(head, title, desc, promptBanner, chipsWrap, sandboxTips, bootsBar, foot);
     this.container.appendChild(card);
     this.elements.push(card);
 
@@ -714,6 +820,7 @@ export class Hud {
     this.promptFlickTime = promptFlickTime;
     this.chipsWrap = chipsWrap;
     this.sandboxTips = sandboxTips;
+    this.bootsBar = bootsBar;
     this.parEl = par;
     this.progressEl = progress;
   }
@@ -854,6 +961,9 @@ export class Hud {
       setText(els.key, this.labels[meta.bind as SlotKey] ?? '');
     }
     setText(this.retryKeySpan, this.labels.retry);
+    setText(this.cameraKeySpan, this.labels.toggleCam);
+    this.retryButton.title = `Instant Retry (${this.labels.retry})`;
+    this.setCameraMode(this.cameraMode);
     // Re-render ticker entries with refreshed keycaps (labels in existing entries stay).
     this.renderTicker();
   }
@@ -886,6 +996,34 @@ export class Hud {
     this.ghostHintsEnabled = enabled;
     const effective = this.mode === 'guided' && enabled;
     this.ghostButton.setAttribute('aria-pressed', String(effective));
+  }
+
+  public setCameraMode(mode: HudCameraMode): void {
+    this.cameraMode = mode;
+    const locked = mode === 'locked';
+    this.cameraButton.dataset.cameraMode = mode;
+    this.cameraButton.setAttribute('aria-pressed', String(locked));
+    setText(this.cameraText, locked ? 'Cam: Locked' : 'Cam: Free');
+    const key = this.labels.toggleCam;
+    this.cameraButton.title = locked
+      ? `Camera Locked (${key}) — press ${key} for Free Cam · ${this.labels.centerCam} holds center`
+      : `Camera Free (${key}) — press ${key} to lock on Qiyana · ${this.labels.centerCam} holds center`;
+  }
+
+  public setTurretRanges(enabled: boolean): void {
+    this.turretRanges = enabled;
+    this.turretButton.dataset.enabled = String(enabled);
+    this.turretButton.setAttribute('aria-pressed', String(enabled));
+    setText(this.turretText, `Turret Rings: ${enabled ? 'ON' : 'OFF'}`);
+  }
+
+  public setBootsTier(tier: BootsTier): void {
+    this.bootsTier = tier;
+    for (const [key, btn] of this.bootsButtons) {
+      const active = key === tier;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
   }
 
   public setMuted(muted: boolean): void {
@@ -956,6 +1094,7 @@ export class Hud {
       this.promptBanner.classList.add('hidden');
       this.chipsWrap.classList.add('hidden');
       this.sandboxTips.classList.remove('hidden');
+      this.bootsBar.classList.remove('hidden');
       setText(this.parEl, 'NO FAIL STATE');
       const wStats =
         tracker && tracker.wAttempts > 0
@@ -973,6 +1112,7 @@ export class Hud {
       this.descEl.textContent = drill.description;
     }
     this.sandboxTips.classList.add('hidden');
+    this.bootsBar.classList.add('hidden');
     this.chipsWrap.classList.remove('hidden');
 
     // Par readout
@@ -1363,9 +1503,11 @@ export class Hud {
   }
 
   public destroy(): void {
+    this.listenerController.abort();
     for (const timer of this.toastTimers) window.clearTimeout(timer);
     this.toastTimers.clear();
     for (const node of this.elements) node.remove();
     this.elements = [];
+    this.bootsButtons.clear();
   }
 }
